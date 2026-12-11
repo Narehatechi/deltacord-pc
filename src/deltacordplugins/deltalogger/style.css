@@ -18,7 +18,9 @@
     background: #000;
     color: #fff;
     border: 4px solid #fff;
-    box-shadow: 0 0 0 2px #000, 0 12px 48px rgb(0 0 0 / 0.8);
+    box-shadow:
+        0 0 0 2px #000,
+        0 12px 48px rgb(0 0 0 / 0.8);
 }
 
 .dc-modal.dc-wide {
@@ -330,11 +332,13 @@
     cursor: pointer;
 }
 
-.dc-deleted [class*="markup"], .dc-deleted [class*="messageContent"] {
+.dc-deleted [class*="markup"],
+.dc-deleted [class*="messageContent"] {
     color: #ff6b6b !important;
 }
 
-.dc-deleted img, .dc-deleted video {
+.dc-deleted img,
+.dc-deleted video {
     opacity: 0.7;
 }
 
@@ -344,7 +348,9 @@
     padding: 0 5px;
     border: 1px solid #ff3b3b;
     color: #ff3b3b;
-    font: 10px/14px "Determination Mono", monospace;
+    font:
+        10px/14px "Determination Mono",
+        monospace;
     text-transform: uppercase;
     vertical-align: middle;
 }
