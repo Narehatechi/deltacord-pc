@@ -60,7 +60,7 @@ function createVencordMenuItems(): MenuItemConstructorOptions[] {
     return [
         { type: "separator" },
         {
-            id: "deltacord",
+            id: "equicord",
             label: "Deltacord",
             submenu: [
                 {
@@ -90,6 +90,8 @@ function createVencordMenuItems(): MenuItemConstructorOptions[] {
                             app.exit();
                         } catch (e) {
                             notify(window, "Update Error", `An error occurred while updating Deltacord.\n\n${String(e)}`);
+                        } finally {
+                            isUpdating = false;
                         }
                     }
                 },
@@ -111,7 +113,7 @@ export function patchTrayMenu(): void {
     const originalBuildFromTemplate = Menu.buildFromTemplate;
 
     Menu.buildFromTemplate = function (template: MenuItemConstructorOptions[]) {
-        if (isTrayMenu(template) && !template.some(item => item.id === "deltacord")) {
+        if (isTrayMenu(template) && !template.some(item => item.id === "equicord")) {
             const separatorIndex = template.findIndex(item => item.type === "separator");
             const insertIndex = separatorIndex !== -1 ? separatorIndex : template.length - 1;
             template.splice(insertIndex, 0, ...createVencordMenuItems());
