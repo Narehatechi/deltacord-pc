@@ -9,20 +9,51 @@ import { Devs } from "@utils/constants";
 import definePlugin, { OptionType } from "@utils/types";
 import fontBase64 from "file://../../splash/DeterminationMono.ttf?base64";
 
-const PALETTES = {
-    darkWorld: { accent: "#ff8c1a", accentHover: "#ffa64d", danger: "#ff3b3b" },
+type Palette = { accent: string; accentHover: string; danger: string; };
+
+const PALETTES: Record<string, Palette> = {
+    darkWorld: { accent: "#b48cff", accentHover: "#cdb3ff", danger: "#ff3b3b" },
+    orange: { accent: "#ff8c1a", accentHover: "#ffa64d", danger: "#ff3b3b" },
     crimson: { accent: "#e0243a", accentHover: "#ff4d5e", danger: "#ff3b3b" },
-} as const;
+};
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** A slightly lighter version of a color, for hover states. */
+function lighter(hex: string) {
+    const n = parseInt(hex.slice(1), 16);
+    const mix = (c: number) => Math.round(c + (255 - c) * 0.3);
+    const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(mix);
+    return "#" + ((r << 16) | (g << 8) | b).toString(16).padStart(6, "0");
+}
+
+function currentPalette(): Palette | undefined {
+    const { palette, customAccent } = settings.store;
+    if (palette === "custom") {
+        const accent = HEX.test(customAccent?.trim() ?? "") ? customAccent.trim() : PALETTES.darkWorld.accent;
+        return { accent, accentHover: lighter(accent), danger: "#ff3b3b" };
+    }
+    return PALETTES[palette];
+}
 
 const settings = definePluginSettings({
     palette: {
         type: OptionType.SELECT,
         description: "The colors Discord uses.",
         options: [
-            { label: "Dark World (black, white and orange)", value: "darkWorld", default: true },
+            { label: "Dark World (black, white and purple)", value: "darkWorld", default: true },
+            { label: "Orange (black, white and orange)", value: "orange" },
             { label: "Crimson (black, white and red)", value: "crimson" },
+            { label: "My own color (below)", value: "custom" },
             { label: "Discord's own colors", value: "off" }
         ],
+        onChange: apply
+    },
+    customAccent: {
+        type: OptionType.STRING,
+        description: "Your own accent color, like #b48cff. Used when the palette is \"My own color\".",
+        default: "#b48cff",
+        isValid: (value: string) => !value.trim() || HEX.test(value.trim()) || "Write a color like #b48cff.",
         onChange: apply
     },
     font: {
@@ -43,8 +74,9 @@ const FONT_CSS = `
 }
 body { font-family: var(--font-primary); }`;
 
-function paletteCss({ accent, accentHover, danger }: { accent: string; accentHover: string; danger: string; }) {
+function paletteCss({ accent, accentHover, danger }: Palette) {
     return `
+:root:root { --deltacord-accent: ${accent}; --deltacord-accent-hover: ${accentHover}; }
 :root:root, .theme-dark.theme-dark, .theme-light.theme-light, .theme-darker.theme-darker, .theme-midnight.theme-midnight, .visual-refresh.visual-refresh {
     --background-base-lowest: #000000;
     --background-base-lower: #050505;
@@ -105,13 +137,13 @@ let style: HTMLStyleElement | undefined;
 
 function apply() {
     if (!style) return;
-    const { palette, font } = settings.store;
-    style.textContent = (font ? FONT_CSS : "") + (palette in PALETTES ? paletteCss(PALETTES[palette as keyof typeof PALETTES]) : "");
+    const palette = currentPalette();
+    style.textContent = (settings.store.font ? FONT_CSS : "") + (palette ? paletteCss(palette) : "");
 }
 
 export default definePlugin({
     name: "DeltacordTheme",
-    description: "Deltacord's default look: black, white and orange, in the Determination Mono font.",
+    description: "Deltacord's default look: black, white and Dark World purple, in the Determination Mono font.",
     authors: [Devs.Narehatechi],
     enabledByDefault: true,
     settings,

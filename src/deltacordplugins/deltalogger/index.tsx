@@ -13,10 +13,12 @@ import definePlugin, { IconProps } from "@utils/types";
 import { Channel, Guild, User } from "@vencord/discord-types";
 import { IconUtils, Menu, MessageStore, NavigationRouter, UserStore } from "@webpack/common";
 
-import { openLog } from "./LogModal";
+import { clearInline, showDeleted, showEdit } from "./inline";
+import { KeepImages, keepImages, prefetchImages, stopPrefetching } from "./media";
 import { settings } from "./settings";
-import { addEntry, channelLabel, forget, fromRaw, fromStore, isGhostPing, load, RawMessage, recall, remember, shouldLog, Snapshot, unload } from "./store";
+import { addEntry, channelLabel, forget, fromRaw, fromStore, imageKeys, isGhostPing, load, RawMessage, recall, remember, setKeptImages, shouldLog, Snapshot, unload } from "./store";
 import style from "./style.css?managed";
+import { openLog } from "./viewer";
 
 function LoggerIcon({ height = 20, width = 20, className }: IconProps) {
     return (
@@ -36,7 +38,15 @@ function notify(title: string, s: Snapshot, body: string) {
     });
 }
 
+function seen(m: RawMessage) {
+    const s = fromRaw(m);
+    if (!s) return;
+    remember(s);
+    if (s.attachments.some(a => a.image) && shouldLog(s)) prefetchImages(s, settings.store.keepImages as KeepImages);
+}
+
 function onDelete(id: string, channelId: string, bulk: boolean) {
+    if (!id || !channelId) return;
     const stored = MessageStore.getMessage(channelId, id);
     const s = recall(id) ?? (stored ? fromStore(stored) : undefined);
     forget(id);
@@ -44,7 +54,18 @@ function onDelete(id: string, channelId: string, bulk: boolean) {
 
     const ghostPing = settings.store.ghostPings && isGhostPing(s);
     if (!ghostPing && !(bulk ? settings.store.logBulkDeletes : settings.store.logDeletes)) return;
-    addEntry("deleted", s, { ghostPing });
+    const entry = addEntry("deleted", s, { ghostPing, bulk });
+
+    const keys = imageKeys(entry);
+    if (keys.length) void keepImages(keys).then(n => { if (n) setKeptImages(entry, n); });
+
+    if (settings.store.showDeletedInChat) {
+        try {
+            showDeleted(channelId, id, ghostPing, () => openLog({ messageId: id }));
+        } catch {
+            // Showing it in the chat is a bonus; the log already has it.
+        }
+    }
 
     const { notifyDeletes } = settings.store;
     if (ghostPing) notify(`Ghost ping from ${s.authorName}`, s, `${channelLabel(s.channelId)}: ${s.content}`);
@@ -52,19 +73,29 @@ function onDelete(id: string, channelId: string, bulk: boolean) {
         notify(`${s.authorName} deleted a message`, s, s.content);
 }
 
-function onUpdate(m: RawMessage) {
+function onUpdate(m: RawMessage | undefined) {
+    if (!m?.id) return;
     const old = recall(m.id);
-    if (!old) {
-        const fresh = fromRaw(m);
-        if (fresh) remember(fresh);
-        return;
-    }
     const now = fromRaw(m, old);
     if (!now) return;
     remember(now);
-    if (m.content === undefined || m.content === old.content || !settings.store.logEdits || !shouldLog(now)) return;
-    addEntry("edited", now, { before: old.content });
+    if (!old || m.content === undefined || m.content === old.content || !shouldLog(now)) return;
+    if (settings.store.logEdits) addEntry("edited", now, { before: old.content });
+    if (settings.store.showEditsInChat) {
+        try {
+            showEdit(now.channelId, now.id, old.content);
+        } catch {
+            // As above: the log has it.
+        }
+    }
     if (settings.store.notifyEdits && !now.guildId) notify(`${now.authorName} edited a message`, now, `${old.content}\n→ ${now.content}`);
+}
+
+function onKey(e: KeyboardEvent) {
+    if (e.ctrlKey && e.altKey && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        openLog();
+    }
 }
 
 const userMenu: NavContextMenuPatchCallback = (children, { user }: { user?: User; }) => {
@@ -75,7 +106,7 @@ const userMenu: NavContextMenuPatchCallback = (children, { user }: { user?: User
             <Menu.MenuItem
                 id="vc-deltalogger-user"
                 label="Show in Deltalogger"
-                action={() => openLog({ label: user.globalName || user.username, userId: user.id })}
+                action={() => openLog({ userId: user.id })}
             />
             <Menu.MenuItem
                 id="vc-deltalogger-ignore"
@@ -96,7 +127,7 @@ const channelMenu: NavContextMenuPatchCallback = (children, { channel }: { chann
         <Menu.MenuItem
             id="vc-deltalogger-channel"
             label="Show in Deltalogger"
-            action={() => openLog({ label: channelLabel(channel.id), channelId: channel.id })}
+            action={() => openLog({ channelId: channel.id })}
         />
     );
 };
@@ -107,29 +138,24 @@ const guildMenu: NavContextMenuPatchCallback = (children, { guild }: { guild?: G
         <Menu.MenuItem
             id="vc-deltalogger-guild"
             label="Show in Deltalogger"
-            action={() => openLog({ label: guild.name, guildId: guild.id })}
+            action={() => openLog({ guildId: guild.id })}
         />
     );
 };
 
 export default definePlugin({
     name: "Deltalogger",
-    description: "Keeps deleted messages, every edit and ghost pings, even after a restart, with a searchable log, filters, ignore lists and notifications.",
+    description: "The message logger: deleted messages stay in the chat in red, edits show their old text, pictures are saved, ghost pings are caught, and everything is kept in a searchable log, even after a restart. Ctrl+Alt+L opens it.",
     authors: [Devs.Narehatechi],
     settings,
     managedStyle: style,
 
     flux: {
         MESSAGE_CREATE({ message, optimistic }: { message: RawMessage; optimistic?: boolean; }) {
-            if (optimistic) return;
-            const s = fromRaw(message);
-            if (s) remember(s);
+            if (!optimistic) seen(message);
         },
         LOAD_MESSAGES_SUCCESS({ messages }: { messages: RawMessage[]; }) {
-            for (const m of messages) {
-                const s = fromRaw(m);
-                if (s) remember(s);
-            }
+            for (const m of messages ?? []) seen(m);
         },
         MESSAGE_UPDATE({ message }: { message: RawMessage; }) {
             onUpdate(message);
@@ -138,7 +164,7 @@ export default definePlugin({
             if (!mlDeleted) onDelete(id, channelId, false);
         },
         MESSAGE_DELETE_BULK({ ids, channelId }: { ids: string[]; channelId: string; }) {
-            for (const id of ids) onDelete(id, channelId, true);
+            for (const id of ids ?? []) onDelete(id, channelId, true);
         }
     },
 
@@ -165,6 +191,14 @@ export default definePlugin({
         execute: () => openLog()
     }],
 
-    start: load,
-    stop: unload
+    start() {
+        void load();
+        document.addEventListener("keydown", onKey, true);
+    },
+    stop() {
+        document.removeEventListener("keydown", onKey, true);
+        stopPrefetching();
+        clearInline();
+        unload();
+    }
 });

@@ -8,6 +8,26 @@ import { definePluginSettings } from "@api/Settings";
 import { OptionType } from "@utils/types";
 
 export const settings = definePluginSettings({
+    showDeletedInChat: {
+        type: OptionType.BOOLEAN,
+        description: "Keep deleted messages in the chat, in red, until you leave the channel. Click one to open it in the log.",
+        default: true
+    },
+    showEditsInChat: {
+        type: OptionType.BOOLEAN,
+        description: "Show the earlier text of edited messages under them.",
+        default: true
+    },
+    keepImages: {
+        type: OptionType.SELECT,
+        description: "Save pictures. Discord removes a picture soon after its message is deleted, so Deltalogger copies them ahead of time.",
+        options: [
+            { label: "In DMs and the channel I'm looking at", value: "viewed", default: true },
+            { label: "Only in DMs", value: "dms" },
+            { label: "Everywhere (uses more data)", value: "everywhere" },
+            { label: "Don't save pictures", value: "off" }
+        ]
+    },
     logDeletes: {
         type: OptionType.BOOLEAN,
         description: "Keep messages that get deleted.",

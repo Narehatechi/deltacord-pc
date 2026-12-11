@@ -1,93 +1,371 @@
-.vc-deltalogger-view {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+/* Deltalogger's window, in the style of Deltacord's own: black, white borders, the pixel font. */
+
+.dc-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: grid;
+    place-items: center;
+    background: rgb(0 0 0 / 0.75);
+    font-family: "Determination Mono", monospace;
 }
 
-.vc-deltalogger-toolbar {
+.dc-modal {
+    width: min(760px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    background: #000;
+    color: #fff;
+    border: 4px solid #fff;
+    box-shadow: 0 0 0 2px #000, 0 12px 48px rgb(0 0 0 / 0.8);
 }
 
-.vc-deltalogger-tabs {
+.dc-modal.dc-wide {
+    width: min(1040px, calc(100vw - 32px));
+}
+
+.dc-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 2px solid #fff;
+}
+
+.dc-modal-title {
+    font-size: 22px;
+}
+
+.dc-modal-body {
+    overflow: auto;
+    padding: 16px 18px 20px;
+}
+
+.dc-close {
+    background: none;
+    border: 0;
+    color: #fff;
+    font: inherit;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.dc-close:hover {
+    color: var(--deltacord-accent, #b48cff);
+}
+
+.dc-buttons {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 8px;
+    margin-top: 10px;
 }
 
-.vc-deltalogger-list {
+.dc-button {
+    padding: 7px 14px;
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.dc-button:hover {
+    color: var(--deltacord-accent, #b48cff);
+    border-color: var(--deltacord-accent, #b48cff);
+}
+
+.dc-button.dc-primary {
+    background: var(--deltacord-accent, #b48cff);
+    border-color: var(--deltacord-accent, #b48cff);
+    color: #000;
+}
+
+.dc-button.dc-primary:hover {
+    background: var(--deltacord-accent-hover, #cdb3ff);
+    border-color: var(--deltacord-accent-hover, #cdb3ff);
+    color: #000;
+}
+
+.dc-button.dc-danger {
+    border-color: #ff3b3b;
+    color: #ff3b3b;
+}
+
+.dc-button:focus-visible,
+.dc-select:focus-visible,
+.dc-input:focus-visible {
+    outline: 2px solid var(--deltacord-accent, #b48cff);
+    outline-offset: 2px;
+}
+
+.dc-select,
+.dc-input,
+.dc-textarea {
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 14px;
+}
+
+.dc-input {
+    min-width: 220px;
+}
+
+.dc-toasts {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 2147483600;
     display: flex;
     flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transform: translateX(-50%);
+    font-family: "Determination Mono", monospace;
+    pointer-events: none;
+}
+
+.dc-toast {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    pointer-events: auto;
+}
+
+.dc-empty {
+    padding: 28px 0;
+    text-align: center;
+    color: #a0a0a0;
+}
+
+/* The log */
+
+.dl-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
     gap: 8px;
 }
 
-.vc-deltalogger-entry {
+.dl-stat {
+    border: 2px solid rgb(255 255 255 / 0.35);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.dl-stat b {
+    font-size: 22px;
+    font-weight: normal;
+    color: var(--deltacord-accent, #b48cff);
+}
+
+.dl-stat span {
+    font-size: 12px;
+    color: #a0a0a0;
+}
+
+.dl-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.dl-day {
+    margin-top: 8px;
+    color: #a0a0a0;
+    font-size: 14px;
+}
+
+.dl-entry {
+    border: 2px solid rgb(255 255 255 / 0.35);
+    border-left-width: 6px;
     padding: 10px 12px;
-    border: 2px solid var(--border-subtle);
-    border-left-width: 4px;
-    border-radius: 4px;
-    background: var(--background-base-low);
 }
 
-.vc-deltalogger-deleted {
-    border-left-color: var(--text-danger);
+.dl-deleted {
+    border-left-color: #ff3b3b;
 }
 
-.vc-deltalogger-edited {
-    border-left-color: var(--text-link);
+.dl-edited {
+    border-left-color: var(--deltacord-accent, #b48cff);
 }
 
-.vc-deltalogger-ghost {
-    border-left-color: var(--text-default);
+.dl-ghost {
+    border-left-color: #fff;
 }
 
-.vc-deltalogger-head {
+.dl-head {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 8px;
+    gap: 10px;
     margin-bottom: 6px;
 }
 
-.vc-deltalogger-tag {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: var(--text-muted);
-}
-
-.vc-deltalogger-author {
-    font-weight: 600;
-    color: var(--text-strong);
-}
-
-.vc-deltalogger-where,
-.vc-deltalogger-time {
+.dl-tag {
+    color: #a0a0a0;
     font-size: 12px;
-    color: var(--text-muted);
+    text-transform: uppercase;
 }
 
-.vc-deltalogger-before {
-    color: var(--text-muted);
+.dl-author {
+    font-size: 16px;
+}
+
+.dl-meta {
+    color: #a0a0a0;
+    font-size: 12px;
+}
+
+.dl-time {
+    margin-left: auto;
+}
+
+.dl-reply {
+    color: #a0a0a0;
+    font-size: 13px;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dl-content {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.dl-versions {
+    margin: 0;
+    padding-left: 22px;
+}
+
+.dl-versions li {
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 2px 0;
+    padding: 0;
+    list-style: decimal;
+}
+
+.dl-was {
+    color: #a0a0a0;
     text-decoration: line-through;
-    white-space: pre-wrap;
-    word-break: break-word;
 }
 
-.vc-deltalogger-content {
-    color: var(--text-default);
-    white-space: pre-wrap;
-    word-break: break-word;
+.dl-now {
+    color: #fff;
 }
 
-.vc-deltalogger-actions {
+.dl-extra {
+    color: #c8c8c8;
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+.dl-files {
     display: flex;
-    gap: 6px;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-top: 8px;
 }
 
-.vc-deltalogger-empty {
-    padding: 24px 0;
+.dl-file {
+    color: var(--deltacord-accent, #b48cff);
+}
+
+.dl-thumb {
+    width: 160px;
+    height: 110px;
+    border: 2px solid rgb(255 255 255 / 0.35);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    cursor: zoom-in;
+    background: #0a0a0a;
+}
+
+.dl-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dl-thumb-wait {
+    padding: 6px;
+    font-size: 11px;
+    color: #a0a0a0;
     text-align: center;
+    word-break: break-all;
+}
+
+.dl-full {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100vh - 160px);
+    margin: 0 auto;
+    image-rendering: auto;
+}
+
+.dl-footer {
+    margin-top: 16px;
+}
+
+/* Deleted and edited messages in the chat */
+
+.dc-deleted {
+    position: relative;
+    background: rgba(255, 59, 59, 0.07) !important;
+    box-shadow: inset 3px 0 0 #ff3b3b;
+    cursor: pointer;
+}
+
+.dc-deleted [class*="markup"], .dc-deleted [class*="messageContent"] {
+    color: #ff6b6b !important;
+}
+
+.dc-deleted img, .dc-deleted video {
+    opacity: 0.7;
+}
+
+.dc-deleted-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 5px;
+    border: 1px solid #ff3b3b;
+    color: #ff3b3b;
+    font: 10px/14px "Determination Mono", monospace;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+.dc-edits {
+    list-style: none;
+    margin: 0 0 2px;
+    padding: 2px 16px 2px 72px;
+    color: var(--text-muted, #a0a0a0);
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.dc-edits-line {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.dc-edits-line::before {
+    content: "edited from: ";
+    color: var(--deltacord-accent, #b48cff);
+    font-family: "Determination Mono", monospace;
+    font-size: 11px;
 }

@@ -36,8 +36,10 @@ Deltacord's own plugins live in `src/deltacordplugins`:
 - **SavePoint** adds "Save Point" to the message menu; `/savepoint` lists your saves with jump links.
 - **ActMenu** adds `/act` to check, spare, fight or hug someone like a Deltarune battle.
 - **TensionBar** puts a TP gauge in the chat bar that fills as your message nears the length limit.
-- **DeltacordTheme** is on by default: Deltacord's look (black, white and orange, or red with Crimson) in the Determination Mono font. You can switch the palette, keep Discord's colors, or turn the font off in its settings.
-- **Deltalogger** keeps deleted messages, every edit and ghost pings, even after a restart. Open it from the top bar, the toolbox, `/deltalogger` or by right clicking a person, channel or server. You can search, filter by kind, jump to where a message was, export the log, and choose what to log, who to ignore, how long to keep it and when to notify you.
+- **DeltacordTheme** is on by default: Deltacord's look (black, white and Dark World purple) in the Determination Mono font. You can switch to orange, crimson or a color of your own, keep Discord's colors, or turn the font off in its settings.
+- **DeltaruneMenus** is on by default: every right-click menu becomes a Deltarune menu, a black box with a white border, the pixel font, and the SOUL beside the entry you're on.
+- **BattleBox** makes Discord look like a Deltarune battle box: square corners, black boxes with white borders, and menus that light up in your accent color.
+- **Deltalogger** keeps deleted messages, every edit and ghost pings, even after a restart. Deleted messages stay in the chat in red, edited ones show their earlier text, and pictures are saved before Discord removes them. Open the log with Ctrl+Alt+L, from the top bar, the toolbox, `/deltalogger` or by right clicking a person, channel or server. You can search, filter by kind, person or place, jump to where a message was, export the log, and choose what to log, who to ignore, how long to keep it and when to notify you.
 - **DeltacordPacks** saves your plugins, their settings, QuickCSS and theme links as one `.deltapack` file to share or back up, and loads other people's.
 
 ## Syncing with Equicord
