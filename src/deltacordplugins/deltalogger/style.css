@@ -375,3 +375,75 @@
     font-family: "Determination Mono", monospace;
     font-size: 11px;
 }
+
+/* A deleted message rebuilt from the log (after leaving the channel or restarting Discord). */
+.dc-ghost {
+    display: flex;
+    gap: 16px;
+    list-style: none;
+    margin: 2px 0;
+    padding: 6px 16px;
+}
+
+.dc-ghost-avatar {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #222;
+    opacity: 0.8;
+}
+
+.dc-ghost-body {
+    min-width: 0;
+    flex: 1;
+}
+
+.dc-ghost-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.dc-ghost-name {
+    color: #ff6b6b;
+    font-weight: 600;
+}
+
+.dc-ghost-time {
+    color: var(--text-muted, #a0a0a0);
+    font-size: 12px;
+}
+
+.dc-ghost-reply {
+    color: var(--text-muted, #a0a0a0);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dc-ghost-content {
+    color: #ff6b6b;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.dc-ghost-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.dc-ghost-image {
+    max-width: 320px;
+    max-height: 240px;
+    border: 1px solid #ff3b3b;
+    opacity: 0.8;
+}
+
+.dc-ghost-file {
+    color: var(--text-muted, #a0a0a0);
+    font-size: 13px;
+}

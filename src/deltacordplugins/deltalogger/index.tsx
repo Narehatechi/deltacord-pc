@@ -13,7 +13,7 @@ import definePlugin, { IconProps } from "@utils/types";
 import { Channel, Guild, User } from "@vencord/discord-types";
 import { IconUtils, Menu, MessageStore, NavigationRouter, UserStore } from "@webpack/common";
 
-import { clearInline, showDeleted, showEdit } from "./inline";
+import { rememberDeleted, startInline, stopInline } from "./inline";
 import { KeepImages, keepImages, prefetchImages, stopPrefetching } from "./media";
 import { settings } from "./settings";
 import { addEntry, channelLabel, forget, fromRaw, fromStore, imageKeys, isGhostPing, load, RawMessage, recall, remember, setKeptImages, shouldLog, Snapshot, unload } from "./store";
@@ -54,18 +54,18 @@ function onDelete(id: string, channelId: string, bulk: boolean) {
 
     const ghostPing = settings.store.ghostPings && isGhostPing(s);
     if (!ghostPing && !(bulk ? settings.store.logBulkDeletes : settings.store.logDeletes)) return;
+    // An exact copy, taken while Discord still shows the message, to put back in the chat.
+    if (settings.store.showDeletedInChat) {
+        try {
+            rememberDeleted(channelId, id, ghostPing);
+        } catch {
+            // Without a copy, it's rebuilt from the log instead.
+        }
+    }
     const entry = addEntry("deleted", s, { ghostPing, bulk });
 
     const keys = imageKeys(entry);
     if (keys.length) void keepImages(keys).then(n => { if (n) setKeptImages(entry, n); });
-
-    if (settings.store.showDeletedInChat) {
-        try {
-            showDeleted(channelId, id, ghostPing, () => openLog({ messageId: id }));
-        } catch {
-            // Showing it in the chat is a bonus; the log already has it.
-        }
-    }
 
     const { notifyDeletes } = settings.store;
     if (ghostPing) notify(`Ghost ping from ${s.authorName}`, s, `${channelLabel(s.channelId)}: ${s.content}`);
@@ -81,13 +81,6 @@ function onUpdate(m: RawMessage | undefined) {
     remember(now);
     if (!old || m.content === undefined || m.content === old.content || !shouldLog(now)) return;
     if (settings.store.logEdits) addEntry("edited", now, { before: old.content });
-    if (settings.store.showEditsInChat) {
-        try {
-            showEdit(now.channelId, now.id, old.content);
-        } catch {
-            // As above: the log has it.
-        }
-    }
     if (settings.store.notifyEdits && !now.guildId) notify(`${now.authorName} edited a message`, now, `${old.content}\n→ ${now.content}`);
 }
 
@@ -194,11 +187,12 @@ export default definePlugin({
     start() {
         void load();
         document.addEventListener("keydown", onKey, true);
+        startInline(messageId => openLog({ messageId }));
     },
     stop() {
         document.removeEventListener("keydown", onKey, true);
         stopPrefetching();
-        clearInline();
+        stopInline();
         unload();
     }
 });

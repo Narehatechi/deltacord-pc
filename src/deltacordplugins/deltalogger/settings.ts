@@ -10,12 +10,12 @@ import { OptionType } from "@utils/types";
 export const settings = definePluginSettings({
     showDeletedInChat: {
         type: OptionType.BOOLEAN,
-        description: "Keep deleted messages in the chat, in red, until you leave the channel. Click one to open it in the log.",
+        description: "Keep deleted messages in the chat, in red, where they were, for as long as they're in the log. Click one to open it in the log.",
         default: true
     },
     showEditsInChat: {
         type: OptionType.BOOLEAN,
-        description: "Show the earlier text of edited messages under them.",
+        description: "Show the earlier text of edited messages under them, for as long as the edits are in the log.",
         default: true
     },
     keepImages: {
