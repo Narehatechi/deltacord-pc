@@ -1,0 +1,338 @@
+/* The Jukebox panel, in Deltacord's style. The button styles match Deltalogger's window. */
+
+.dc-close {
+    background: none;
+    border: 0;
+    color: #fff;
+    font: inherit;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.dc-close:hover {
+    color: var(--deltacord-accent, #b48cff);
+}
+
+.dc-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.dc-button {
+    padding: 7px 14px;
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.dc-button:hover {
+    color: var(--deltacord-accent, #b48cff);
+    border-color: var(--deltacord-accent, #b48cff);
+}
+
+.dc-button.dc-primary {
+    background: var(--deltacord-accent, #b48cff);
+    border-color: var(--deltacord-accent, #b48cff);
+    color: #000;
+}
+
+.dc-button.dc-primary:hover {
+    background: var(--deltacord-accent-hover, #cdb3ff);
+    border-color: var(--deltacord-accent-hover, #cdb3ff);
+    color: #000;
+}
+
+.dc-button.dc-danger {
+    border-color: #ff3b3b;
+    color: #ff3b3b;
+}
+
+.dc-button:focus-visible,
+.dc-select:focus-visible,
+.dc-input:focus-visible {
+    outline: 2px solid var(--deltacord-accent, #b48cff);
+    outline-offset: 2px;
+}
+
+.dc-select,
+.dc-input,
+.dc-textarea {
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 14px;
+}
+
+.jb-panel {
+    position: fixed;
+    right: 24px;
+    bottom: 90px;
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    width: 400px;
+    max-width: calc(100vw - 32px);
+    max-height: min(680px, calc(100vh - 120px));
+    background: #000;
+    color: #fff;
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 2px #000, 0 16px 40px rgb(0 0 0 / 0.7);
+    font-family: "Determination Mono", monospace;
+    font-size: 14px;
+}
+
+.jb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-bottom: 2px solid #fff;
+    cursor: move;
+    user-select: none;
+}
+
+.jb-head-title {
+    font-size: 18px;
+    letter-spacing: 1px;
+}
+
+.jb-body {
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    outline: none;
+}
+
+.jb-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.jb-heading {
+    color: #a0a0a0;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+.jb-hint {
+    color: #8a8a8a;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.jb-note {
+    padding: 8px 10px;
+    border: 1px solid var(--deltacord-accent, #b48cff);
+    color: var(--deltacord-accent, #b48cff);
+}
+
+.jb-bad {
+    border-color: #ff4d4d !important;
+    color: #ff6b6b !important;
+}
+
+.jb-air {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid #555;
+    color: #c8c8c8;
+    line-height: 1.4;
+}
+
+.jb-air.jb-on {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    border-color: #ff3b3b;
+    color: #ff6b6b;
+}
+
+.jb-now {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    border: 2px solid #fff;
+}
+
+.jb-now.jb-idle {
+    border-style: dashed;
+    border-color: #555;
+    color: #8a8a8a;
+}
+
+.jb-title {
+    color: #ffff00;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.jb-bar {
+    height: 8px;
+    border: 1px solid #fff;
+    cursor: pointer;
+}
+
+.jb-bar-fill {
+    height: 100%;
+    background: var(--deltacord-accent, #b48cff);
+}
+
+.jb-times {
+    display: flex;
+    justify-content: space-between;
+    color: #a0a0a0;
+    font-size: 12px;
+}
+
+.jb-transport,
+.jb-row,
+.jb-pad {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.jb-transport .dc-button,
+.jb-row .dc-button {
+    flex: 1;
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+.jb-pad .dc-button {
+    flex: 1 1 30%;
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+.dc-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.jb-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid #444;
+}
+
+.jb-track {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px;
+    border-bottom: 1px solid #222;
+}
+
+.jb-track.jb-playing .jb-track-name {
+    color: #ffff00;
+}
+
+.jb-track-name {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 4px;
+    background: none;
+    border: 0;
+    color: #fff;
+    font: inherit;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.jb-track-name:hover {
+    color: var(--deltacord-accent, #b48cff);
+}
+
+.jb-size {
+    color: #777;
+    font-size: 11px;
+}
+
+.jb-icon {
+    width: 24px;
+    height: 24px;
+    background: none;
+    border: 1px solid #444;
+    color: #ccc;
+    font: inherit;
+    cursor: pointer;
+}
+
+.jb-icon:hover:not(:disabled) {
+    border-color: #fff;
+    color: #fff;
+}
+
+.jb-icon:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.jb-remove:hover {
+    border-color: #ff4d4d !important;
+    color: #ff4d4d !important;
+}
+
+.jb-slider {
+    display: grid;
+    grid-template-columns: 130px 1fr 48px;
+    align-items: center;
+    gap: 8px;
+}
+
+.jb-slider-label {
+    color: #ddd;
+}
+
+.jb-value {
+    text-align: right;
+    color: #ffff00;
+}
+
+.jb-wide {
+    grid-column: 1 / -1;
+}
+
+.jb-range {
+    width: 100%;
+    accent-color: var(--deltacord-accent, #b48cff);
+}
+
+.jb-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.jb-check input {
+    accent-color: var(--deltacord-accent, #b48cff);
+    width: 16px;
+    height: 16px;
+}
+
+/* The call button while something plays. */
+.jb-button-on,
+.jb-button-on svg {
+    color: var(--deltacord-accent, #b48cff) !important;
+}
