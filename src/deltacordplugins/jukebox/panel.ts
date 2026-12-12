@@ -197,7 +197,7 @@ function redraw() {
     const s = player.state();
     const note = player.currentNote();
     const scroll = body.scrollTop;
-    body.replaceChildren(
+    body.replaceChildren(...[
         note ? h("div", { class: `jb-note${note.bad ? " jb-bad" : ""}` }, note.text) : null,
         airLine(s),
         nowPlaying(s),
@@ -206,7 +206,7 @@ function redraw() {
         effectsPad(s),
         mixer(),
         funStuff()
-    );
+    ].filter((n): n is HTMLElement => !!n));
     body.scrollTop = scroll;
 }
 
