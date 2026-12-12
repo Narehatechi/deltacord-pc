@@ -60,14 +60,17 @@ function place() {
     if (!active) return;
     for (const soundboard of document.querySelectorAll<HTMLElement>(SOUNDBOARD)) {
         if (soundboard.closest(`[${MARK}]`)) continue;
-        // Discord often wraps each call button in its own box (for its tooltip); copy the box, so
-        // spacing matches.
+        // Discord wraps each call button in boxes of its own (for tooltips and popouts). Climb to the
+        // row the buttons sit in (the first box that also holds another button), and copy the soundboard's
+        // whole box within that row, so the copy lines up with the others.
         let item: HTMLElement = soundboard;
-        while (item.parentElement && item.parentElement.childElementCount === 1 && item.parentElement.parentElement?.childElementCount !== 1 && !item.parentElement.matches("section, [role='group'], [role='toolbar']")) {
-            item = item.parentElement;
+        while (item.parentElement && item.parentElement !== document.body) {
+            const parent: HTMLElement = item.parentElement;
+            const others = [...parent.querySelectorAll("button, [role='button']")].some(b => !item.contains(b) && !b.closest(`[${MARK}]`));
+            if (others) break;
+            item = parent;
         }
-        const next = item.nextElementSibling;
-        if (next?.hasAttribute(MARK)) continue;
+        if (item.parentElement?.querySelector(`:scope > [${MARK}]`)) continue;
         item.after(makeButton(item));
     }
 }
