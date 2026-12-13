@@ -24,6 +24,8 @@ export interface Voice {
     /** Their name when the voice was set (for the list). */
     name: string;
     sound?: SoundRef;
+    /** More sounds just for them: each letter plays one of these or their main sound, at random. */
+    mix?: SoundRef[];
     /** 0.5 (low) to 2 (high); 1 is normal. */
     pitch?: number;
 }
@@ -99,19 +101,25 @@ function buffer(id: string) {
 export function preload() {
     void buffer(library.main?.id ?? "blip");
     for (const e of library.extras) void buffer(e.id);
+    for (const v of Object.values(library.voices)) for (const e of v.mix ?? []) void buffer(e.id);
+}
+
+/** One of several sounds at random, never the same one twice running. */
+function pick(ids: string[]) {
+    if (ids.length === 1) return ids[0];
+    let i = Math.floor(Math.random() * ids.length);
+    if (i === lastMixed) i = (i + 1) % ids.length;
+    lastMixed = i;
+    return ids[i];
 }
 
 /** The sound for a letter: the person's own, or the main sound (mixed with the extras, never the same twice running). */
 function soundFor(userId?: string) {
-    const own = userId ? library.voices[userId]?.sound : undefined;
-    if (own) return own.id;
-    const main = library.main?.id ?? "blip";
-    if (!library.extras.length) return main;
-    const all = [main, ...library.extras.map(e => e.id)];
-    let i = Math.floor(Math.random() * all.length);
-    if (i === lastMixed) i = (i + 1) % all.length;
-    lastMixed = i;
-    return all[i];
+    const voice = userId ? library.voices[userId] : undefined;
+    // Their own sounds: their main one and their own mix.
+    const own = [voice?.sound, ...(voice?.mix ?? [])].filter((s): s is SoundRef => !!s).map(s => s.id);
+    if (own.length) return pick(own);
+    return pick([library.main?.id ?? "blip", ...library.extras.map(e => e.id)]);
 }
 
 const pitchOf = (userId?: string) => Math.min(2, Math.max(0.5, (userId && library.voices[userId]?.pitch) || 1));
@@ -238,10 +246,31 @@ export async function setVoice(userId: string, name: string, change: { file?: Fi
     return voice;
 }
 
+/** Adds a sound to someone's own mix. */
+export async function addToVoiceMix(userId: string, name: string, file: File) {
+    const voice: Voice = { ...(library.voices[userId] ?? {}), name };
+    if ((voice.mix ?? []).length >= MAX_EXTRAS) throw new Error(`A mix holds up to ${MAX_EXTRAS} extra sounds.`);
+    const ref = await keep(file);
+    voice.mix = [...(voice.mix ?? []), ref];
+    library.voices = { ...library.voices, [userId]: voice };
+    await save();
+    return ref;
+}
+
+export async function removeFromVoiceMix(userId: string, soundId: string) {
+    const voice = library.voices[userId];
+    if (!voice) return;
+    const ref = voice.mix?.find(e => e.id === soundId);
+    library.voices = { ...library.voices, [userId]: { ...voice, mix: (voice.mix ?? []).filter(e => e.id !== soundId) } };
+    await drop(ref);
+    await save();
+}
+
 export async function removeVoice(userId: string) {
     const voice = library.voices[userId];
     if (!voice) return false;
     await drop(voice.sound);
+    for (const e of voice.mix ?? []) await drop(e);
     const { [userId]: _, ...rest } = library.voices;
     library.voices = rest;
     await save();
@@ -250,7 +279,7 @@ export async function removeVoice(userId: string) {
 
 export const describeVoice = (v?: Voice) => !v
     ? "no voice"
-    : `${v.sound ? `sound "${v.sound.name}"` : "your text sound"}${v.pitch && v.pitch !== 1 ? `, pitch ${v.pitch}` : ""}`;
+    : `${v.sound ? `sound "${v.sound.name}"` : "your text sound"}${v.mix?.length ? ` + ${v.mix.length} more mixed in` : ""}${v.pitch && v.pitch !== 1 ? `, pitch ${v.pitch}` : ""}`;
 
 export async function closeAudio() {
     buffers.clear();

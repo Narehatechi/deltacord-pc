@@ -13,8 +13,8 @@ import { UserStore } from "@webpack/common";
 
 import { button, h, openModal, toast } from "../deltalogger/ui";
 import {
-    addExtraSound, describeVoice, getLibrary, MAX_EXTRAS, onLibraryChange, pickSoundFile, PITCH_STEP, playSound, playVoice,
-    removeExtraSound, removeVoice, resetMainSound, setMainSound, setVoice
+    addExtraSound, addToVoiceMix, describeVoice, getLibrary, MAX_EXTRAS, onLibraryChange, pickSoundFile, PITCH_STEP, playSound,
+    playVoice, removeExtraSound, removeFromVoiceMix, removeVoice, resetMainSound, setMainSound, setVoice
 } from "./sounds";
 
 const nameOf = (userId: string, fallback: string) => {
@@ -59,6 +59,21 @@ export function openVoiceEditor(userId: string, fallbackName: string) {
             h("div", { class: "dc-buttons" },
                 button(`Higher (now ${pitch})`, () => void change(PITCH_STEP)),
                 button(`Lower (now ${pitch})`, () => void change(-PITCH_STEP))
+            ),
+            h("div", { class: "dv-section", style: "margin-top:14px" },
+                h("div", { class: "dv-heading" }, `${mine ? "MY" : "THEIR"} OWN MIX (${voice?.mix?.length ?? 0})`),
+                h("div", { class: "dv-hint" }, `More sounds just for ${mine ? "you" : name}: each letter plays one of them or ${mine ? "your" : "their"} main sound, at random. Nobody else uses them.`),
+                (voice?.mix ?? []).map(e => h("div", { class: "dv-row" },
+                    h("span", { class: "dv-row-name" }, e.name),
+                    button("Play", () => playSound(e.id)),
+                    button("Remove", () => void attempt(() => removeFromVoiceMix(userId, e.id)), "danger"))),
+                h("div", { class: "dc-buttons" },
+                    button("Add a sound to the mix", () => void attempt(async () => {
+                        const file = await pickSoundFile();
+                        if (!file) return;
+                        await addToVoiceMix(userId, name, file);
+                        toast(`* Added to ${mine ? "your" : `${name}'s`} mix: ${file.name}`);
+                    })))
             ),
             voice && h("div", { class: "dc-buttons" },
                 button("Take their voice away", () => void attempt(async () => {
