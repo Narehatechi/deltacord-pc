@@ -37,7 +37,19 @@ let observer: MutationObserver | undefined;
 let scheduled = false;
 let active = false;
 
+/** Where the original's picture is drawn, and how big. Some of Discord's icons are animations that draw themselves later. */
+function iconOf(from: HTMLElement) {
+    const el = from.querySelector<HTMLElement>("svg, canvas") ?? from.querySelector<HTMLElement>("[class*='lottie' i], [class*='icon' i]");
+    const r = el?.getBoundingClientRect();
+    const size = r && r.width >= 8 && r.width <= 48 ? Math.round(r.width) : 20;
+    // The same spot in the copy, found by walking the same children.
+    const path: number[] = [];
+    for (let n: Element | null = el ?? null; n && n !== from; n = n.parentElement) path.unshift([...n.parentElement?.children ?? []].indexOf(n));
+    return { path: el ? path : undefined, size };
+}
+
 function makeButton(from: HTMLElement) {
+    const icon = iconOf(from);
     const copy = from.cloneNode(true) as HTMLElement;
     copy.setAttribute(MARK, "");
     const target = copy.matches("button, [role='button']") ? copy : copy.querySelector<HTMLElement>("button, [role='button']") ?? copy;
@@ -49,12 +61,20 @@ function makeButton(from: HTMLElement) {
     }
     target.setAttribute("aria-label", "Jukebox");
     target.title = "Jukebox";
-    // Swap the soundboard's icon for a music note, the same size.
-    const svg = copy.querySelector("svg");
-    if (svg) {
-        svg.setAttribute("viewBox", "0 0 24 24");
-        svg.innerHTML = NOTE;
-    }
+    // A music note in place of the soundboard's picture, the same size. The picture itself is never
+    // copied: an animated one copies as an empty box.
+    let spot: Element | undefined = copy;
+    for (const i of icon.path ?? []) spot = spot?.children[i];
+    const note = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    note.setAttribute("viewBox", "0 0 24 24");
+    note.setAttribute("width", String(icon.size));
+    note.setAttribute("height", String(icon.size));
+    note.setAttribute("aria-hidden", "true");
+    note.classList.add("jb-note-icon");
+    note.innerHTML = NOTE;
+    if (spot && spot !== copy) spot.replaceWith(note);
+    else target.append(note);
+    copy.querySelectorAll("svg:not(.jb-note-icon), canvas").forEach(n => n.remove());
     // Discord's "selected" look, if the soundboard happened to be open when copied.
     for (const el of [copy, ...copy.querySelectorAll<HTMLElement>("[class]")]) {
         for (const cls of [...el.classList]) if (/active|selected|open/i.test(cls)) el.classList.remove(cls);
@@ -83,8 +103,8 @@ function place() {
             if (others) break;
             item = parent;
         }
-        // Never copy anything with a picture in it, or anything bigger than a button.
-        if (!small(item) || item.querySelector("img, video, canvas")) continue;
+        // Never copy anything with a photo or video in it, or anything bigger than a button.
+        if (!small(item) || item.querySelector("img, video")) continue;
         if (item.parentElement?.querySelector(`:scope > [${MARK}]`)) continue;
         item.after(makeButton(item));
     }

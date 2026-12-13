@@ -382,3 +382,8 @@
     border: 2px solid #fff;
     pointer-events: auto;
 }
+
+.jb-note-icon {
+    display: block;
+    flex-shrink: 0;
+}
