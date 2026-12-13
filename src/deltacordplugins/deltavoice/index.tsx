@@ -9,7 +9,7 @@ import { NavContextMenuPatchCallback } from "@api/ContextMenu";
 import { Devs } from "@utils/constants";
 import definePlugin from "@utils/types";
 import { Message, User } from "@vencord/discord-types";
-import { Menu, SelectedChannelStore, UserStore } from "@webpack/common";
+import { Button, Menu, SelectedChannelStore, UserStore } from "@webpack/common";
 
 import { openSounds, openVoiceEditor } from "./editor";
 import { applyLook, removeLook } from "./look";
@@ -64,12 +64,23 @@ export default definePlugin({
     toolboxActions: {
         "Deltavoice sounds and voices": openSounds
     },
+    settingsAboutComponent: () => (
+        <Button onClick={openSounds}>Open sounds and voices (import your own sounds)</Button>
+    ),
     contextMenus: {
         "user-context": userMenu,
         "user-profile-actions": userMenu,
         "message": messageMenu
     },
     commands: [
+        {
+            name: "deltavoice",
+            description: "Open Deltavoice's sounds and voices (import your own sounds)",
+            inputType: ApplicationCommandInputType.BUILT_IN,
+            execute() {
+                openSounds();
+            }
+        },
         {
             name: "voice",
             description: "Give someone their own Deltavoice voice (only you hear it)",
