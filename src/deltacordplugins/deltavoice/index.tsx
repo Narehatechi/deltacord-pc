@@ -6,6 +6,7 @@
 
 import { ApplicationCommandInputType, ApplicationCommandOptionType, findOption, sendBotMessage } from "@api/Commands";
 import { NavContextMenuPatchCallback } from "@api/ContextMenu";
+import { HeaderBarButton } from "@api/HeaderBar";
 import { Button } from "@components/Button";
 import { Devs } from "@utils/constants";
 import definePlugin from "@utils/types";
@@ -18,6 +19,16 @@ import { closeAudio, describeVoice, getLibrary, loadLibrary, playVoice, preload,
 import { settings } from "./settings";
 import style from "./style.css?managed";
 import { finishAll, finishOne, hurry, IncomingMessage, isTyping, moveTyping, startTyping, stopTyping, typingChannels } from "./typing";
+
+/** A speech bubble with sound waves: Deltavoice's button in the top bar. */
+function VoiceIcon({ height = 20, width = 20, className }: { height?: number; width?: number; className?: string; }) {
+    return (
+        <svg viewBox="0 0 24 24" height={height} width={width} className={className} fill="currentColor">
+            <path d="M3 4h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 4v-4H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm3 4v3h2V8Zm3-1v5h2V7Zm3 1v3h2V8Z" />
+            <path d="M19 7.5a5 5 0 0 1 0 5.5l1.5 1a6.8 6.8 0 0 0 0-7.5ZM21.6 5.5a8.4 8.4 0 0 1 0 9.5l1.5 1a10.2 10.2 0 0 0 0-11.5Z" />
+        </svg>
+    );
+}
 
 const displayName = (u?: { globalName?: string | null; global_name?: string | null; username?: string; } | null) =>
     u?.globalName || u?.global_name || u?.username || "them";
@@ -62,6 +73,10 @@ export default definePlugin({
     authors: [Devs.Narehatechi],
     settings,
     managedStyle: style,
+    headerBarButton: {
+        icon: VoiceIcon,
+        render: () => <HeaderBarButton icon={VoiceIcon} tooltip="Deltavoice" onClick={() => openSounds()} />
+    },
     toolboxActions: {
         "Deltavoice sounds and voices": openSounds
     },
