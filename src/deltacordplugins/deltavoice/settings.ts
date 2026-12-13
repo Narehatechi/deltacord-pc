@@ -27,8 +27,16 @@ export const settings = definePluginSettings({
     },
     sound: {
         type: OptionType.BOOLEAN,
-        description: "Play a text sound while messages type.",
+        description: "Play text sounds while messages type.",
         default: true
+    },
+    everyone: {
+        type: OptionType.SELECT,
+        description: "People you haven't given a voice: silent, or your text sound (and mix).",
+        options: [
+            { label: "Silent (only people you give a voice make sound)", value: "silent", default: true },
+            { label: "My text sound and mix", value: "sound" }
+        ]
     },
     volume: {
         type: OptionType.SLIDER,

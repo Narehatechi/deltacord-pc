@@ -45,7 +45,7 @@ export function openVoiceEditor(userId: string, fallbackName: string) {
         });
         body.replaceChildren(
             h("p", { class: "dv-hint", style: "margin:0 0 14px;font-size:14px;color:#ddd" },
-                voice ? `* ${describeVoice(voice)}.` : "* Using the default voice. Pick a sound or change the pitch to give them their own."),
+                voice ? `* ${describeVoice(voice)}.` : "* No voice yet (silent, unless you chose to use your text sound for everyone). Pick a sound or change the pitch to give them one."),
             h("div", { class: "dc-buttons" },
                 button("Play", () => playVoice(userId, true), "primary"),
                 button("Pick a sound file", () => void attempt(async () => {
@@ -61,9 +61,9 @@ export function openVoiceEditor(userId: string, fallbackName: string) {
                 button(`Lower (now ${pitch})`, () => void change(-PITCH_STEP))
             ),
             voice && h("div", { class: "dc-buttons" },
-                button("Back to the default voice", () => void attempt(async () => {
+                button("Take their voice away", () => void attempt(async () => {
                     await removeVoice(userId);
-                    toast(`* ${name} uses the default voice.`);
+                    toast(`* ${name} has no voice now.`);
                 }), "danger"))
         );
     };
@@ -82,6 +82,7 @@ export function openSounds() {
         body.replaceChildren(
             h("div", { class: "dv-section" },
                 h("div", { class: "dv-heading" }, "TEXT SOUND"),
+                h("div", { class: "dv-hint" }, "Used for people you give a voice without picking a sound, and for everyone else if Deltavoice's \"People you haven't given a voice\" setting is on \"My text sound and mix\" (it starts silent)."),
                 h("div", { class: "dv-row" },
                     h("span", { class: "dv-row-name" }, lib.main?.name ?? "Deltacord's blip"),
                     button("Play", () => playVoice(undefined, true))),

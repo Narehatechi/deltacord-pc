@@ -121,6 +121,8 @@ export function playVoice(userId?: string, force = false) {
     if (!force && settings.store.sound === false) return;
     const now = performance.now();
     if (!force && now - lastSound < SOUND_GAP) return;
+    // Everyone starts with no voice: only people you've given one make sound (unless you chose otherwise).
+    if (!force && settings.store.everyone !== "sound" && !(userId && library.voices[userId])) return;
     lastSound = now;
     const id = soundFor(userId);
     const amount = WOBBLE[settings.store.wobble as keyof typeof WOBBLE] ?? WOBBLE.subtle;
@@ -247,8 +249,8 @@ export async function removeVoice(userId: string) {
 }
 
 export const describeVoice = (v?: Voice) => !v
-    ? "the default voice"
-    : `${v.sound ? `sound "${v.sound.name}"` : "the default sound"}${v.pitch && v.pitch !== 1 ? `, pitch ${v.pitch}` : ""}`;
+    ? "no voice"
+    : `${v.sound ? `sound "${v.sound.name}"` : "your text sound"}${v.pitch && v.pitch !== 1 ? `, pitch ${v.pitch}` : ""}`;
 
 export async function closeAudio() {
     buffers.clear();

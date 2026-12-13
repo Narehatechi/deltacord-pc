@@ -31,7 +31,7 @@ On first launch, if Deltacord has no settings yet and a `Narecord` folder sits n
 
 Deltacord's own plugins live in `src/deltacordplugins`:
 
-- **Deltavoice** makes new messages type themselves out letter by letter like Deltarune's dialogue, the same as on Android: a text sound for each letter (Deltacord's blip, your own sound, or a mix), pitch wobble, "* " before each message and a flash as each one starts. Give anyone their own voice (a sound and/or a pitch) by right-clicking them or with `/voice`; `/voices` lists them. Your sounds and everyone's voices are in the toolbox under "Deltavoice sounds and voices".
+- **Deltavoice** makes new messages type themselves out letter by letter like Deltarune's dialogue, the same as on Android: a text sound for each letter (Deltacord's blip, your own sound, or a mix), pitch wobble, "* " before each message and a flash as each one starts. Everyone starts with no voice: give someone one (a sound and/or a pitch) by right-clicking them or with `/voice`, or use your text sound for everyone in Deltavoice's settings. `/voices` lists them, and `/deltavoice` opens your sounds and everyone's voices.
 - **DeltaText** adds `/star` and `/dialogue` to write messages as game dialogue, and can star every message you send.
 - **SavePoint** adds "Save Point" to the message menu; `/savepoint` lists your saves with jump links.
 - **ActMenu** adds `/act` to check, spare, fight or hug someone like a Deltarune battle.

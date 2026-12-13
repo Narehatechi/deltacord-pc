@@ -106,12 +106,12 @@ export default definePlugin({
         },
         {
             name: "voice-remove",
-            description: "Put someone back on the default Deltavoice voice",
+            description: "Take someone's Deltavoice voice away",
             inputType: ApplicationCommandInputType.BUILT_IN,
             options: [{ name: "user", description: "Who", type: ApplicationCommandOptionType.USER, required: true }],
             async execute(args, ctx) {
                 const removed = await removeVoice(String(findOption(args, "user") ?? ""));
-                sendBotMessage(ctx.channel.id, { content: removed ? "Back to the default voice." : "They didn't have their own voice." });
+                sendBotMessage(ctx.channel.id, { content: removed ? "Their voice is gone." : "They didn't have a voice." });
             }
         },
         {
