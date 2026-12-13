@@ -192,3 +192,153 @@
     border: 2px solid #fff;
     pointer-events: auto;
 }
+
+/* The Deltavoice manager. */
+
+.dv-manager {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 16px;
+    min-height: 460px;
+    max-height: calc(100vh - 220px);
+}
+
+.dv-side {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    padding-right: 12px;
+    border-right: 2px solid #333;
+}
+
+.dv-side-heading {
+    margin: 12px 0 4px;
+}
+
+.dv-side-gap {
+    flex: 1;
+    min-height: 12px;
+}
+
+.dv-side-item,
+.dv-person {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    background: none;
+    border: 2px solid transparent;
+    color: #fff;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dv-side-item:hover,
+.dv-person:hover {
+    border-color: #555;
+}
+
+.dv-side-item.dv-active {
+    border-color: #fff;
+    color: #ff0;
+}
+
+.dv-main {
+    overflow-y: auto;
+    padding-right: 6px;
+}
+
+.dv-avatar {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #333;
+}
+
+.dv-person-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.dv-person-head .dv-avatar {
+    width: 48px;
+    height: 48px;
+}
+
+.dv-grow {
+    flex: 1;
+    min-width: 0;
+}
+
+.dv-title {
+    margin-bottom: 4px;
+    font-size: 18px;
+    letter-spacing: 1px;
+}
+
+.dv-block {
+    display: block;
+    margin-top: 2px;
+}
+
+.dv-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.dv-check input {
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+    accent-color: var(--deltacord-accent, #b48cff);
+}
+
+.dv-check-label {
+    color: #ddd;
+}
+
+.dv-field {
+    display: grid;
+    grid-template-columns: 130px 1fr 60px;
+    align-items: center;
+    gap: 10px;
+}
+
+.dv-field .dc-select {
+    grid-column: 2 / 4;
+}
+
+.dv-range {
+    width: 100%;
+    accent-color: var(--deltacord-accent, #b48cff);
+}
+
+.dv-value {
+    color: #ff0;
+    text-align: right;
+}
+
+.dv-search {
+    width: 100%;
+    margin-bottom: 10px;
+    box-sizing: border-box;
+}
+
+.dv-people {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.dv-person .dv-row-detail {
+    margin-left: auto;
+}

@@ -233,8 +233,12 @@ export function playSound(id: string) {
 }
 
 /** Sets (or changes) someone's voice: a new sound file and/or a pitch. */
-export async function setVoice(userId: string, name: string, change: { file?: File; pitch?: number; }) {
+export async function setVoice(userId: string, name: string, change: { file?: File; pitch?: number; clearSound?: boolean; }) {
     const voice: Voice = { ...(library.voices[userId] ?? {}), name };
+    if (change.clearSound) {
+        await drop(voice.sound);
+        voice.sound = undefined;
+    }
     if (change.file) {
         const ref = await keep(change.file);
         await drop(voice.sound);
