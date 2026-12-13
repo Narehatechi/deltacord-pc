@@ -21,6 +21,11 @@ interface Restore {
     inputDeviceId: string;
     noiseSuppression: boolean;
     noiseCancellation: boolean;
+    // Saved by newer versions only.
+    echoCancellation?: boolean;
+    automaticGainControl?: boolean;
+    mode?: string;
+    modeOptions?: Record<string, unknown>;
 }
 
 const AudioActions = findByPropsLazy("setNoiseCancellation", "setNoiseSuppression");
@@ -90,21 +95,54 @@ function setNoise(suppression: boolean, cancellation: boolean) {
     }
 }
 
+function call(name: string, args: unknown[], fallback: () => void) {
+    const fn = (AudioActions as Record<string, unknown>)?.[name];
+    if (typeof fn === "function") {
+        try {
+            fn.apply(AudioActions, args);
+            return;
+        } catch {
+            // Fall through to the plain event.
+        }
+    }
+    fallback();
+}
+
+const setEcho = (enabled: boolean) => call("setEchoCancellation", [enabled], () => FluxDispatcher.dispatch({ type: "AUDIO_SET_ECHO_CANCELLATION", enabled }));
+const setGain = (enabled: boolean) => call("setAutomaticGainControl", [enabled], () => FluxDispatcher.dispatch({ type: "AUDIO_SET_AUTOMATIC_GAIN_CONTROL", enabled }));
+const setVoiceMode = (mode: string, options: Record<string, unknown>) =>
+    call("setMode", [mode, options], () => FluxDispatcher.dispatch({ type: "AUDIO_SET_MODE", context: "default", mode, options }));
+
 const setInput = (id: string) => FluxDispatcher.dispatch({ type: "AUDIO_SET_INPUT_DEVICE", id });
 
-/** Points Discord's microphone at the cable, and turns off noise suppression (it would cut the music out). */
+/**
+ * Points Discord's microphone at the cable, and turns off everything in Discord that's made for voices
+ * and cuts music out:
+ * - noise suppression and Krisp, which treat music as noise;
+ * - echo cancellation, which removes anything that also plays from your speakers (and you hear the music too);
+ * - automatic gain, which keeps turning quiet music down further;
+ * - voice activity detection (Krisp's, and the sensitivity slider), which stops sending when no one's talking.
+ * Push to talk becomes voice activity while the Jukebox is on, so the music goes out without holding a key.
+ */
 export async function takeOverMic(cable: Cable) {
     if (!await DataStore.get<Restore>(RESTORE_KEY)) {
         const restore: Restore = {
             inputDeviceId: MediaEngineStore.getInputDeviceId(),
             noiseSuppression: MediaEngineStore.getNoiseSuppression(),
-            noiseCancellation: MediaEngineStore.getNoiseCancellation()
+            noiseCancellation: MediaEngineStore.getNoiseCancellation(),
+            echoCancellation: MediaEngineStore.getEchoCancellation(),
+            automaticGainControl: MediaEngineStore.getAutomaticGainControl(),
+            mode: MediaEngineStore.getMode(),
+            modeOptions: { ...MediaEngineStore.getModeOptions() }
         };
         if (CABLE_OUT.test(discordInputs().find(d => d.id === restore.inputDeviceId)?.name ?? "")) restore.inputDeviceId = "default";
         await DataStore.set(RESTORE_KEY, restore);
     }
     setInput(cable.discordInputId);
     setNoise(false, false);
+    setEcho(false);
+    setGain(false);
+    setVoiceMode("VOICE_ACTIVITY", { ...MediaEngineStore.getModeOptions(), threshold: -100, autoThreshold: false, vadUseKrisp: false });
 }
 
 /** Puts back the mic and noise suppression Discord had before the Jukebox. */
@@ -114,6 +152,9 @@ export async function giveBackMic() {
     const exists = discordInputs().some(d => d.id === restore.inputDeviceId);
     setInput(exists ? restore.inputDeviceId : "default");
     setNoise(restore.noiseSuppression, restore.noiseCancellation);
+    if (restore.echoCancellation !== undefined) setEcho(restore.echoCancellation);
+    if (restore.automaticGainControl !== undefined) setGain(restore.automaticGainControl);
+    if (restore.mode && restore.modeOptions) setVoiceMode(restore.mode, restore.modeOptions);
     await DataStore.del(RESTORE_KEY);
     return true;
 }
