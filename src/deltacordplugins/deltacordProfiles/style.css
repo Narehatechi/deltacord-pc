@@ -1,0 +1,480 @@
+/* Deltacord's window style (the same as Deltalogger's and Deltavoice's). */
+
+.dc-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: grid;
+    place-items: center;
+    background: rgb(0 0 0 / 0.75);
+    font-family: "Determination Mono", monospace;
+}
+
+.dc-modal {
+    width: min(760px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    display: flex;
+    flex-direction: column;
+    background: #000;
+    color: #fff;
+    border: 4px solid #fff;
+    box-shadow:
+        0 0 0 2px #000,
+        0 12px 48px rgb(0 0 0 / 0.8);
+}
+
+.dc-modal.dc-wide {
+    width: min(1040px, calc(100vw - 32px));
+}
+
+.dc-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 2px solid #fff;
+}
+
+.dc-modal-title {
+    font-size: 22px;
+}
+
+.dc-modal-body {
+    overflow: auto;
+    padding: 16px 18px 20px;
+}
+
+.dc-close {
+    background: none;
+    border: 0;
+    color: #fff;
+    font: inherit;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.dc-close:hover {
+    color: var(--deltacord-accent, #b48cff);
+}
+
+.dc-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.dc-button {
+    padding: 7px 14px;
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.dc-button:hover {
+    color: var(--deltacord-accent, #b48cff);
+    border-color: var(--deltacord-accent, #b48cff);
+}
+
+.dc-button.dc-primary {
+    background: var(--deltacord-accent, #b48cff);
+    border-color: var(--deltacord-accent, #b48cff);
+    color: #000;
+}
+
+.dc-button.dc-primary:hover {
+    background: var(--deltacord-accent-hover, #cdb3ff);
+    border-color: var(--deltacord-accent-hover, #cdb3ff);
+    color: #000;
+}
+
+.dc-button.dc-danger {
+    border-color: #ff3b3b;
+    color: #ff3b3b;
+}
+
+.dc-button:focus-visible,
+.dc-select:focus-visible,
+.dc-input:focus-visible {
+    outline: 2px solid var(--deltacord-accent, #b48cff);
+    outline-offset: 2px;
+}
+
+.dc-select,
+.dc-input,
+.dc-textarea {
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 14px;
+}
+
+.dc-toasts {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 2147483600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transform: translateX(-50%);
+    font-family: "Determination Mono", monospace;
+    pointer-events: none;
+}
+
+.dc-toast {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    pointer-events: auto;
+}
+
+/* The profiles window. */
+
+.dp-window {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 420px;
+    max-height: calc(100vh - 220px);
+    overflow-y: auto;
+}
+
+.dp-tabs {
+    display: flex;
+    gap: 6px;
+    border-bottom: 2px solid #333;
+}
+
+.dp-tab {
+    padding: 8px 14px;
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    color: #aaa;
+    font: inherit;
+    letter-spacing: 1px;
+    cursor: pointer;
+}
+
+.dp-tab:hover {
+    color: #fff;
+}
+
+.dp-tab.dp-active {
+    border-bottom-color: var(--deltacord-accent, #b48cff);
+    color: #ff0;
+}
+
+.dp-hint {
+    color: #8a8a8a;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.dp-empty {
+    padding: 30px 10px;
+    color: #aaa;
+    text-align: center;
+}
+
+.dp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+}
+
+/* A saved profile, like a small Discord profile. */
+
+.dp-card {
+    display: flex;
+    flex-direction: column;
+    border: 2px solid #fff;
+    background: #000;
+}
+
+.dp-card-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-bottom: 2px solid #fff;
+}
+
+.dp-card-title {
+    overflow: hidden;
+    color: #ff0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dp-kind {
+    flex: none;
+    max-width: 50%;
+    overflow: hidden;
+    color: #aaa;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dp-preview {
+    position: relative;
+    background: var(--dp-theme, #111);
+    font-family: var(--font-primary, sans-serif);
+}
+
+.dp-banner {
+    height: 70px;
+    background-position: center;
+    background-size: cover;
+}
+
+.dp-avatar-wrap {
+    position: absolute;
+    top: 34px;
+    left: 12px;
+    width: 64px;
+    height: 64px;
+}
+
+.dp-avatar {
+    width: 64px;
+    height: 64px;
+    border: 4px solid #111;
+    border-radius: 50%;
+    background: #333;
+    object-fit: cover;
+    box-sizing: border-box;
+}
+
+.dp-decoration {
+    position: absolute;
+    inset: -8px;
+    width: 80px;
+    height: 80px;
+    pointer-events: none;
+}
+
+.dp-status {
+    position: absolute;
+    right: 0;
+    bottom: 2px;
+    width: 14px;
+    height: 14px;
+    border: 3px solid #111;
+    border-radius: 50%;
+}
+
+.dp-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 36px 12px 12px;
+    color: #f2f3f5;
+}
+
+.dp-name {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.dp-pronouns,
+.dp-custom-status {
+    color: #b5bac1;
+    font-size: 12px;
+}
+
+.dp-bio {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.35;
+    white-space: pre-wrap;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+}
+
+.dp-extras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.dp-chip {
+    padding: 1px 6px;
+    border: 1px solid #555;
+    color: #ccc;
+    font-size: 10px;
+}
+
+.dp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px;
+    border-top: 2px solid #fff;
+}
+
+.dp-actions .dc-button {
+    padding: 6px 10px;
+}
+
+.dp-report-line {
+    margin: 0 0 8px;
+    line-height: 1.4;
+}
+
+.dp-name-input,
+.dp-search {
+    width: 100%;
+    margin-bottom: 12px;
+    box-sizing: border-box;
+}
+
+.dp-server-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 340px;
+    overflow-y: auto;
+    border: 1px solid #333;
+}
+
+.dp-server {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    cursor: pointer;
+}
+
+.dp-server:hover {
+    background: #111;
+}
+
+.dp-server input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--deltacord-accent, #b48cff);
+}
+
+/* The SAVE box: a Deltarune save point, without the sound. */
+
+.dp-savebox {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 2147483600;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(520px, calc(100vw - 40px));
+    padding: 20px 24px;
+    background: #000;
+    color: #fff;
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 3px #000, 0 20px 50px rgb(0 0 0 / 0.7);
+    font-family: "Determination Mono", monospace;
+    font-size: 17px;
+    transform: translate(-50%, -50%);
+    animation: dp-savebox-in 0.12s steps(3);
+    cursor: pointer;
+}
+
+.dp-savebox-out {
+    opacity: 0;
+    transition: opacity 0.35s steps(4);
+}
+
+.dp-savebox-line {
+    line-height: 1.4;
+}
+
+.dp-savebox-file {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    border: 2px solid #fff;
+    color: #ff0;
+}
+
+.dp-savebox-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dp-savebox-place {
+    color: #fff;
+}
+
+.dp-savebox-saved {
+    color: #ff0;
+    text-align: center;
+}
+
+@keyframes dp-savebox-in {
+    from {
+        transform: translate(-50%, -50%) scale(0.85);
+    }
+}
+
+/* Inside Discord's profile settings. */
+
+.dp-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 16px 0;
+    padding: 12px;
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    font-family: "Determination Mono", monospace;
+}
+
+.dp-strip-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dp-strip-title {
+    flex: 1;
+    letter-spacing: 1px;
+}
+
+.dp-strip-row {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+}
+
+.dp-strip-card {
+    flex: none;
+    width: 230px;
+}
+
+.dp-saved-panel {
+    margin-top: 16px;
+    color: #fff;
+    font-family: "Determination Mono", monospace;
+}
+
+/* The Saved tab hides Discord's editor below the tabs (and the strip) while it's open. */
+[role="tablist"].dp-saved-on ~ :not([data-dp="panel"]) {
+    display: none !important;
+}
