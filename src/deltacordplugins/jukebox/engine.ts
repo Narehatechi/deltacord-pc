@@ -32,9 +32,11 @@ export interface Fun {
     bass: boolean;
     wobble: boolean;
     voiceToo: boolean;
+    /** Your own voice, backwards (live, in short chunks). */
+    voiceBackwards: boolean;
 }
 
-export const NO_FUN: Fun = { speed: 1, reverse: false, echo: false, crush: false, robot: false, radio: false, underwater: false, bass: false, wobble: false, voiceToo: false };
+export const NO_FUN: Fun = { speed: 1, reverse: false, echo: false, crush: false, robot: false, radio: false, underwater: false, bass: false, wobble: false, voiceToo: false, voiceBackwards: false };
 
 export interface Mix {
     volume: number;
@@ -169,6 +171,50 @@ function reversed(ctx: AudioContext, buffer: AudioBuffer) {
     return out;
 }
 
+/**
+ * Live backwards speech: the voice is cut into short chunks, and each chunk is played reversed right
+ * after it's heard. Every word comes out backwards, a moment late (one chunk). The chunk edges fade in
+ * and out so they don't click.
+ */
+class Reverser {
+    readonly node: ScriptProcessorNode;
+    private chunk: Float32Array;
+    private playing: Float32Array;
+    private filled = 0;
+    private played = 0;
+
+    constructor(ctx: AudioContext, seconds = 0.4) {
+        const size = Math.round(ctx.sampleRate * seconds);
+        this.chunk = new Float32Array(size);
+        this.playing = new Float32Array(size);
+        this.played = size;
+        const fade = Math.round(ctx.sampleRate * 0.012);
+        // A plain script node: it needs no extra file, which Discord's security rules could refuse.
+        this.node = ctx.createScriptProcessor(1024, 1, 1);
+        this.node.onaudioprocess = e => {
+            const input = e.inputBuffer.getChannelData(0);
+            const output = e.outputBuffer.getChannelData(0);
+            for (let i = 0; i < input.length; i++) {
+                this.chunk[this.filled++] = input[i];
+                if (this.filled === size) {
+                    // The chunk just heard, reversed, with soft edges.
+                    for (let j = 0; j < size; j++) {
+                        const edge = Math.min(j, size - 1 - j);
+                        this.playing[j] = this.chunk[size - 1 - j] * (edge < fade ? edge / fade : 1);
+                    }
+                    this.filled = 0;
+                    this.played = 0;
+                }
+                output[i] = this.played < size ? this.playing[this.played++] : 0;
+            }
+        };
+    }
+
+    disconnect() {
+        this.node.disconnect();
+    }
+}
+
 /** Everything about the Jukebox's sound. One per Discord window, made when first needed. */
 export class Engine {
     readonly ctx = new AudioContext({ latencyHint: "interactive" });
@@ -186,6 +232,7 @@ export class Engine {
     private hearEl = new Audio();
     private micStream: MediaStream | undefined;
     private mic: MediaStreamAudioSourceNode | undefined;
+    private reverser: Reverser | undefined;
     private analyser = this.ctx.createAnalyser();
     private duckTimer: ReturnType<typeof setInterval> | undefined;
     private fun: Fun = { ...NO_FUN };
@@ -248,8 +295,15 @@ export class Engine {
     private routeVoice() {
         if (!this.mic) return;
         this.mic.disconnect();
+        this.reverser?.disconnect();
         this.mic.connect(this.analyser);
-        this.mic.connect(this.fun.voiceToo ? this.voiceFun.input : this.voice);
+        let voice: AudioNode = this.mic;
+        if (this.fun.voiceBackwards) {
+            this.reverser ??= new Reverser(this.ctx);
+            this.mic.connect(this.reverser.node);
+            voice = this.reverser.node;
+        }
+        voice.connect(this.fun.voiceToo ? this.voiceFun.input : this.voice);
     }
 
     /** Lowers the music while you talk. */
@@ -299,6 +353,7 @@ export class Engine {
         this.callMix.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
         this.mic?.disconnect();
         this.mic = undefined;
+        this.reverser?.disconnect();
         this.micStream?.getTracks().forEach(t => t.stop());
         this.micStream = undefined;
         try {

@@ -188,7 +188,9 @@ function funStuff() {
             SOUNDS.map(([key, label]) => button(label, () => player.setFun({ [key]: !f[key] }), f[key] ? "primary" : "secondary"))
         ),
         check("Change my voice too", f.voiceToo, on => player.setFun({ voiceToo: on })),
-        button("Reset", () => player.setFun({ speed: 1, reverse: false, echo: false, crush: false, robot: false, radio: false, underwater: false, bass: false, wobble: false, voiceToo: false }))
+        check("My voice backwards", f.voiceBackwards, on => player.setFun({ voiceBackwards: on })),
+        f.voiceBackwards && h("div", { class: "jb-hint" }, "Everything you say comes out backwards in the call, a moment late. Works with or without music."),
+        button("Reset", () => player.setFun({ speed: 1, reverse: false, echo: false, crush: false, robot: false, radio: false, underwater: false, bass: false, wobble: false, voiceToo: false, voiceBackwards: false }))
     );
 }
 

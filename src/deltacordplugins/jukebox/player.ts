@@ -60,8 +60,20 @@ export function fun(): Fun {
 export function setFun(change: Partial<Fun>) {
     const next = { ...fun(), ...change };
     settings.store.fun = JSON.stringify(next);
-    engine?.setFun(next);
+    // Backwards speech needs the Jukebox on air even with no music; turning it off lets the mic go back.
+    if (change.voiceBackwards === true) {
+        getEngine().setFun(next);
+        void airIfInCall();
+    } else {
+        engine?.setFun(next);
+        if (change.voiceBackwards === false) releaseWhenIdle();
+    }
     changed();
+}
+
+/** You joined a call: with backwards speech on, go on air straight away. */
+export function joinedCall() {
+    if (fun().voiceBackwards) void airIfInCall();
 }
 
 export function applyMix() {
@@ -128,7 +140,7 @@ async function airIfInCall() {
 function releaseWhenIdle() {
     clearTimeout(releaseTimer);
     releaseTimer = setTimeout(() => {
-        if (engine && (engine.playing || engine.effectsPlaying)) return releaseWhenIdle();
+        if (engine && (engine.playing || engine.effectsPlaying || fun().voiceBackwards)) return releaseWhenIdle();
         void release();
     }, 20_000);
 }

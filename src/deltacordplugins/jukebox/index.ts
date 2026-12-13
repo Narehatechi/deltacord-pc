@@ -36,6 +36,7 @@ export default definePlugin({
     flux: {
         VOICE_CHANNEL_SELECT({ channelId }: { channelId: string | null; }) {
             if (!channelId) player.leftCall();
+            else setTimeout(player.joinedCall, 1500);
         }
     },
     async start() {
