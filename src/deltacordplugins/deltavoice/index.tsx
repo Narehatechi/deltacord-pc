@@ -6,10 +6,11 @@
 
 import { ApplicationCommandInputType, ApplicationCommandOptionType, findOption, sendBotMessage } from "@api/Commands";
 import { NavContextMenuPatchCallback } from "@api/ContextMenu";
+import { Button } from "@components/Button";
 import { Devs } from "@utils/constants";
 import definePlugin from "@utils/types";
 import { Message, User } from "@vencord/discord-types";
-import { Button, Menu, SelectedChannelStore, UserStore } from "@webpack/common";
+import { Menu, SelectedChannelStore, UserStore } from "@webpack/common";
 
 import { openSounds, openVoiceEditor } from "./editor";
 import { applyLook, removeLook } from "./look";
