@@ -11,6 +11,7 @@
  *   effects ┴─> program ─> fun effects ─> ──┤   hears as a microphone ("CABLE Output")
  *   your mic ─> voice level ─> (fun effects) ┘
  *                              program ────────> to your own speakers (when "hear it myself" is on)
+ *                              voice ──────────> to your own speakers too (when "hear my mic" is on)
  *
  * Discord's desktop app reads the microphone in its own voice engine, which plugins can't feed. So the
  * Jukebox takes over the mic itself: it reads your real mic, mixes the music in, plays the mix into
@@ -32,11 +33,13 @@ export interface Fun {
     bass: boolean;
     wobble: boolean;
     voiceToo: boolean;
-    /** Your own voice, backwards (live, in short chunks). */
+    /** Your own voice, backwards. */
     voiceBackwards: boolean;
+    /** Whole sentences after you stop talking, or short chunks straight away. */
+    backwardsMode: BackwardsMode;
 }
 
-export const NO_FUN: Fun = { speed: 1, reverse: false, echo: false, crush: false, robot: false, radio: false, underwater: false, bass: false, wobble: false, voiceToo: false, voiceBackwards: false };
+export const NO_FUN: Fun = { speed: 1, reverse: false, echo: false, crush: false, robot: false, radio: false, underwater: false, bass: false, wobble: false, voiceToo: false, voiceBackwards: false, backwardsMode: "sentences" };
 
 export interface Mix {
     volume: number;
@@ -44,6 +47,9 @@ export interface Mix {
     effectsVolume: number;
     hear: boolean;
     hearVolume: number;
+    /** Hear your own mic (as the call hears it: backwards, with effects). */
+    monitor: boolean;
+    monitorVolume: number;
     duck: boolean;
     fade: boolean;
 }
@@ -171,43 +177,138 @@ function reversed(ctx: AudioContext, buffer: AudioBuffer) {
     return out;
 }
 
-/**
- * Live backwards speech: the voice is cut into short chunks, and each chunk is played reversed right
- * after it's heard. Every word comes out backwards, a moment late (one chunk). The chunk edges fade in
- * and out so they don't click.
- */
-class Reverser {
-    readonly node: ScriptProcessorNode;
-    private chunk: Float32Array;
-    private playing: Float32Array;
-    private filled = 0;
-    private played = 0;
+export type BackwardsMode = "sentences" | "chunks";
 
-    constructor(ctx: AudioContext, seconds = 0.4) {
-        const size = Math.round(ctx.sampleRate * seconds);
-        this.chunk = new Float32Array(size);
-        this.playing = new Float32Array(size);
-        this.played = size;
-        const fade = Math.round(ctx.sampleRate * 0.012);
-        // A plain script node: it needs no extra file, which Discord's security rules could refuse.
-        this.node = ctx.createScriptProcessor(1024, 1, 1);
-        this.node.onaudioprocess = e => {
-            const input = e.inputBuffer.getChannelData(0);
-            const output = e.outputBuffer.getChannelData(0);
+/**
+ * The sums behind backwards speech, with no Web Audio in it (so it can be tested on its own).
+ *
+ * "sentences": listens while you talk, and when you stop (a short pause), plays the whole thing back
+ *   reversed. Real backwards speech, like a tape played the wrong way, a sentence late.
+ * "chunks": cuts the voice into short pieces and plays each one reversed right away. Quicker, but each
+ *   word comes out scrambled rather than truly backwards.
+ */
+export class ReverseCore {
+    private readonly rate: number;
+    private readonly fade: number;
+    // chunks
+    private chunk: Float32Array;
+    private filled = 0;
+    // sentences
+    private rec: Float32Array;
+    private recLen = 0;
+    private lastLoud = 0;
+    private quiet = 0;
+    private recording = false;
+    private floor = 0.004;
+    private prev: Float32Array = new Float32Array(0);
+    // output
+    private queue: Float32Array[] = [];
+    private pos = 0;
+    /** True while a sentence is being heard (for the panel's "listening" light). */
+    listening = false;
+
+    constructor(rate: number, readonly mode: BackwardsMode, chunkSeconds = 0.4, maxSeconds = 12) {
+        this.rate = rate;
+        this.fade = Math.round(rate * 0.012);
+        this.chunk = new Float32Array(Math.round(rate * chunkSeconds));
+        this.rec = new Float32Array(Math.round(rate * maxSeconds));
+    }
+
+    /** Reversed, with soft edges so it doesn't click. */
+    private reversed(src: Float32Array, len: number) {
+        const out = new Float32Array(len);
+        const fade = Math.min(this.fade, Math.floor(len / 2));
+        for (let j = 0; j < len; j++) {
+            const edge = Math.min(j, len - 1 - j);
+            out[j] = src[len - 1 - j] * (edge < fade ? edge / fade : 1);
+        }
+        return out;
+    }
+
+    private finishSentence() {
+        const tail = Math.round(this.rate * 0.08);
+        const len = Math.min(this.recLen, this.lastLoud + tail);
+        if (len > this.rate * 0.12) this.queue.push(this.reversed(this.rec, len));
+        this.recording = false;
+        this.listening = false;
+        this.recLen = 0;
+    }
+
+    private append(block: Float32Array) {
+        const n = Math.min(block.length, this.rec.length - this.recLen);
+        this.rec.set(block.subarray(0, n), this.recLen);
+        this.recLen += n;
+    }
+
+    process(input: Float32Array, output: Float32Array) {
+        if (this.mode === "chunks") {
             for (let i = 0; i < input.length; i++) {
                 this.chunk[this.filled++] = input[i];
-                if (this.filled === size) {
-                    // The chunk just heard, reversed, with soft edges.
-                    for (let j = 0; j < size; j++) {
-                        const edge = Math.min(j, size - 1 - j);
-                        this.playing[j] = this.chunk[size - 1 - j] * (edge < fade ? edge / fade : 1);
-                    }
+                if (this.filled === this.chunk.length) {
+                    this.queue = [this.reversed(this.chunk, this.chunk.length)];
+                    this.pos = 0;
                     this.filled = 0;
-                    this.played = 0;
                 }
-                output[i] = this.played < size ? this.playing[this.played++] : 0;
             }
-        };
+        } else {
+            let sum = 0;
+            for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
+            const level = Math.sqrt(sum / input.length);
+            // Talking is anything clearly above the room's own hum, which is learned while you're quiet.
+            const threshold = Math.max(0.012, this.floor * 3);
+            const loud = level > threshold;
+            if (!this.recording && !loud) this.floor += (level - this.floor) * 0.02;
+            if (loud) {
+                if (!this.recording) {
+                    this.recording = true;
+                    this.listening = true;
+                    this.recLen = 0;
+                    this.append(this.prev); // a moment before, so the first sound isn't cut
+                }
+                this.append(input);
+                this.lastLoud = this.recLen;
+                this.quiet = 0;
+            } else if (this.recording) {
+                this.append(input);
+                this.quiet += input.length;
+                if (this.quiet >= this.rate * 0.45) this.finishSentence();
+            }
+            if (this.recording && this.recLen >= this.rec.length) {
+                this.lastLoud = this.recLen;
+                this.finishSentence();
+            }
+            this.prev = input.slice();
+        }
+
+        for (let i = 0; i < output.length; i++) {
+            const head = this.queue[0];
+            if (!head) {
+                output[i] = 0;
+                continue;
+            }
+            output[i] = head[this.pos++];
+            if (this.pos >= head.length) {
+                this.queue.shift();
+                this.pos = 0;
+            }
+        }
+    }
+}
+
+/** Live backwards speech, as a Web Audio node. */
+class Reverser {
+    readonly node: ScriptProcessorNode;
+    readonly core: ReverseCore;
+
+    constructor(ctx: AudioContext, mode: BackwardsMode) {
+        this.core = new ReverseCore(ctx.sampleRate, mode);
+        // A plain script node: it needs no extra file, which Discord's security rules could refuse.
+        this.node = ctx.createScriptProcessor(1024, 1, 1);
+        this.node.onaudioprocess = e => this.core.process(e.inputBuffer.getChannelData(0), e.outputBuffer.getChannelData(0));
+    }
+
+    get mode() {
+        return this.core.mode;
     }
 
     disconnect() {
@@ -227,6 +328,8 @@ export class Engine {
     private voiceFun = new FunChain(this.ctx);
     private callMix = this.ctx.createGain();
     private voice = this.ctx.createGain();
+    private voiceBus = this.ctx.createGain();
+    private monitorGain = this.ctx.createGain();
     private hear = this.ctx.createGain();
     private hearOut = this.ctx.createMediaStreamDestination();
     private hearEl = new Audio();
@@ -236,7 +339,9 @@ export class Engine {
     private analyser = this.ctx.createAnalyser();
     private duckTimer: ReturnType<typeof setInterval> | undefined;
     private fun: Fun = { ...NO_FUN };
-    private mix: Mix = { volume: 1, voice: 1, effectsVolume: 1, hear: true, hearVolume: 0.6, duck: false, fade: true };
+    private mix: Mix = { volume: 1, voice: 1, effectsVolume: 1, hear: true, hearVolume: 0.6, monitor: false, monitorVolume: 1, duck: false, fade: true };
+    private micDevice = "default";
+    private micOpening: Promise<void> | undefined;
     private onAir = false;
 
     // The song playing now.
@@ -256,8 +361,11 @@ export class Engine {
         this.program.connect(this.programFun.input);
         this.programFun.output.connect(this.callMix);
         this.programFun.output.connect(this.hear).connect(this.hearOut);
-        this.voice.connect(this.callMix);
-        this.voiceFun.output.connect(this.callMix);
+        this.voice.connect(this.voiceBus);
+        this.voiceFun.output.connect(this.voiceBus);
+        this.voiceBus.connect(this.callMix);
+        this.voiceBus.connect(this.monitorGain).connect(this.hearOut);
+        this.monitorGain.gain.value = 0;
         this.callMix.gain.value = 0;
         this.callMix.connect(this.ctx.destination);
         this.hearEl.srcObject = this.hearOut.stream;
@@ -288,6 +396,7 @@ export class Engine {
         // When nobody else hears it (not in a call), you always do.
         const hear = this.mix.hear || !this.onAir;
         this.hear.gain.setTargetAtTime(hear ? this.mix.hearVolume : 0, t, 0.05);
+        this.monitorGain.gain.setTargetAtTime(this.mix.monitor ? this.mix.monitorVolume : 0, t, 0.03);
         if (this.mix.duck && this.onAir) this.startDucking();
         else this.stopDucking();
     }
@@ -299,7 +408,8 @@ export class Engine {
         this.mic.connect(this.analyser);
         let voice: AudioNode = this.mic;
         if (this.fun.voiceBackwards) {
-            this.reverser ??= new Reverser(this.ctx);
+            const mode = this.fun.backwardsMode ?? "sentences";
+            if (this.reverser?.mode !== mode) this.reverser = new Reverser(this.ctx, mode);
             this.mic.connect(this.reverser.node);
             voice = this.reverser.node;
         }
@@ -328,34 +438,82 @@ export class Engine {
         this.duckGain.gain.setTargetAtTime(1, this.ctx.currentTime, 0.1);
     }
 
+    /** Opens your real mic (for the call, or just to hear yourself). */
+    async openMic(micDeviceId: string) {
+        if (this.mic && this.micDevice === micDeviceId) return;
+        if (this.micOpening) return this.micOpening;
+        this.micOpening = (async () => {
+            this.closeMic();
+            this.micStream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    deviceId: micDeviceId && micDeviceId !== "default" ? { exact: micDeviceId } : undefined,
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true
+                }
+            });
+            this.micDevice = micDeviceId;
+            this.mic = this.ctx.createMediaStreamSource(this.micStream);
+            this.routeVoice();
+            void this.resume();
+        })().finally(() => this.micOpening = undefined);
+        return this.micOpening;
+    }
+
+    closeMic() {
+        this.mic?.disconnect();
+        this.mic = undefined;
+        this.reverser?.disconnect();
+        this.reverser = undefined;
+        this.micStream?.getTracks().forEach(t => t.stop());
+        this.micStream = undefined;
+    }
+
+    get micOpen() {
+        return !!this.mic;
+    }
+
+    /** True while a backwards sentence is being heard, before it plays. */
+    get listening() {
+        return !!this.reverser?.core.listening;
+    }
+
+    /** How loud the mic is right now, 0 to 1 (for the meter). */
+    micLevel() {
+        if (!this.mic) return 0;
+        const data = new Float32Array(this.analyser.fftSize);
+        this.analyser.getFloatTimeDomainData(data);
+        let peak = 0;
+        for (const x of data) peak = Math.max(peak, Math.abs(x));
+        return Math.min(1, peak);
+    }
+
+    /** Where you hear the Jukebox and your mic (Discord's own output device, if it can be matched). */
+    async setHearDevice(sinkId: string) {
+        const el = this.hearEl as HTMLAudioElement & { setSinkId?(id: string): Promise<void>; };
+        try {
+            await el.setSinkId?.(sinkId);
+        } catch {
+            // Stays on the default speakers.
+        }
+    }
+
     /** Sends the mix to the cable instead of nowhere, with your mic in it. */
     async goOnAir(sinkId: string, micDeviceId: string) {
         const ctx = this.ctx as AudioContext & { setSinkId(id: string): Promise<void>; };
         await ctx.setSinkId(sinkId);
-        this.micStream = await navigator.mediaDevices.getUserMedia({
-            audio: {
-                deviceId: micDeviceId && micDeviceId !== "default" ? { exact: micDeviceId } : undefined,
-                echoCancellation: true,
-                noiseSuppression: true,
-                autoGainControl: true
-            }
-        });
-        this.mic = this.ctx.createMediaStreamSource(this.micStream);
-        this.routeVoice();
+        await this.openMic(micDeviceId);
         this.onAir = true;
         this.callMix.gain.setTargetAtTime(1, this.ctx.currentTime, 0.05);
         this.apply();
         void this.resume();
     }
 
-    async goOffAir() {
+    /** [keepMic]: you're still listening to yourself, so the mic stays open. */
+    async goOffAir(keepMic = false) {
         this.onAir = false;
         this.callMix.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
-        this.mic?.disconnect();
-        this.mic = undefined;
-        this.reverser?.disconnect();
-        this.micStream?.getTracks().forEach(t => t.stop());
-        this.micStream = undefined;
+        if (!keepMic) this.closeMic();
         try {
             await (this.ctx as AudioContext & { setSinkId(id: string): Promise<void>; }).setSinkId("");
         } catch {

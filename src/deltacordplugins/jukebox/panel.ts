@@ -176,6 +176,22 @@ function mixer() {
     );
 }
 
+function myMic() {
+    const st = settings.store;
+    const on = player.isMonitoring();
+    const f = player.fun();
+    return h("div", { class: "jb-section" },
+        h("div", { class: "jb-heading" }, "MY MIC"),
+        check("Hear my mic", on, v => void player.setMonitor(v)),
+        on && slider("How loud I hear myself", st.monitorVolume, 0, 1.5, v => { st.monitorVolume = v; player.applyMix(); }),
+        on && h("div", { class: "jb-meter" }, h("div", { class: "jb-meter-fill" })),
+        on && f.voiceBackwards && h("div", { class: "jb-listen" }),
+        h("div", { class: "jb-hint" }, on
+            ? "You hear yourself the way the call does: backwards and with effects, if those are on. Use headphones, or it'll squeal. Off again when Discord restarts."
+            : "Hear your own voice, to test backwards and the effects before (or during) a call. Ctrl+Alt+M turns it on and off.")
+    );
+}
+
 function funStuff() {
     const f = player.fun();
     const speed = h("select", { class: "dc-select" }, SPEEDS.map(([v, label]) => h("option", { value: String(v), selected: v === f.speed }, label)));
@@ -189,9 +205,20 @@ function funStuff() {
         ),
         check("Change my voice too", f.voiceToo, on => player.setFun({ voiceToo: on })),
         check("My voice backwards", f.voiceBackwards, on => player.setFun({ voiceBackwards: on })),
-        f.voiceBackwards && h("div", { class: "jb-hint" }, "Everything you say comes out backwards in the call, a moment late. Works with or without music."),
+        f.voiceBackwards && backwardsMode(f.backwardsMode),
+        f.voiceBackwards && h("div", { class: "jb-hint" }, f.backwardsMode === "chunks"
+            ? "Everything you say comes out in short reversed pieces, almost straight away. Quick, but scrambled more than backwards."
+            : "Say something, then pause: the whole sentence plays back reversed, like a tape played the wrong way. Turn on \"Hear my mic\" to try it."),
         button("Reset", () => player.setFun({ speed: 1, reverse: false, echo: false, crush: false, robot: false, radio: false, underwater: false, bass: false, wobble: false, voiceToo: false, voiceBackwards: false }))
     );
+}
+
+function backwardsMode(mode: string) {
+    const pick = h("select", { class: "dc-select" },
+        h("option", { value: "sentences", selected: mode !== "chunks" }, "Whole sentences"),
+        h("option", { value: "chunks", selected: mode === "chunks" }, "Short chunks"));
+    pick.addEventListener("change", () => player.setFun({ backwardsMode: pick.value as "sentences" | "chunks" }));
+    return h("label", { class: "jb-slider" }, h("span", { class: "jb-slider-label" }, "Backwards by"), pick);
 }
 
 function redraw() {
@@ -207,6 +234,7 @@ function redraw() {
         songList(s.current),
         effectsPad(s),
         mixer(),
+        myMic(),
         funStuff()
     ];
     body.replaceChildren(...parts.filter((n): n is Node => n !== null));
@@ -216,6 +244,10 @@ function redraw() {
 /** Just the time and bar, several times a second. */
 function tick() {
     if (!panel) return;
+    const meter = panel.querySelector<HTMLElement>(".jb-meter-fill");
+    if (meter) meter.style.width = `${Math.round(Math.sqrt(player.micLevel()) * 100)}%`;
+    const listen = panel.querySelector(".jb-listen");
+    if (listen) listen.textContent = player.listening() ? "● Listening… pause to hear it backwards" : "";
     const s = player.state();
     if (!s.current || s.paused) return;
     const time = panel.querySelector(".jb-time");
@@ -255,7 +287,7 @@ export function openPanel() {
 
     document.body.append(panel);
     unsubscribe = [player.onPlayerChange(redraw), onLibraryChange(redraw)];
-    ticker = setInterval(tick, 250);
+    ticker = setInterval(tick, 80);
     redraw();
 }
 

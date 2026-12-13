@@ -10,7 +10,7 @@
  * a little after everything has stopped, or when you leave the call.
  */
 
-import { Cable, findCable, giveBackMic, inVoiceCall, realMicId, takeOverMic, unlockDeviceNames } from "./call";
+import { Cable, findCable, giveBackMic, inVoiceCall, realMicId, realSpeakerId, takeOverMic, unlockDeviceNames } from "./call";
 import { Engine, Fun, NO_FUN, Repeat } from "./engine";
 import { readTrack, Shelf, Track, tracks } from "./library";
 import { settings } from "./settings";
@@ -24,6 +24,8 @@ let current: Track | undefined;
 let airState: AirState = "off";
 let airError = "";
 let releaseTimer: ReturnType<typeof setTimeout> | undefined;
+/** Hearing your own mic. Not saved: it's off again each time Discord starts, so the mic never opens by itself. */
+let monitoring = false;
 let note: { text: string; bad: boolean; } | undefined;
 const listeners = new Set<() => void>();
 const decoded = new Map<string, Promise<AudioBuffer>>();
@@ -71,6 +73,31 @@ export function setFun(change: Partial<Fun>) {
     changed();
 }
 
+/** Hear your own mic, the way the call hears it (backwards and with effects, if those are on). */
+export async function setMonitor(on: boolean) {
+    monitoring = on;
+    const e = getEngine();
+    applyMix();
+    try {
+        if (on) {
+            await unlockDeviceNames();
+            await e.openMic(await realMicId());
+            await e.setHearDevice(await realSpeakerId());
+        } else if (!e.isOnAir) {
+            e.closeMic();
+        }
+    } catch (err) {
+        monitoring = false;
+        applyMix();
+        say(`Couldn't open your mic: ${(err as Error)?.message ?? err}`, true);
+    }
+    changed();
+}
+
+export const isMonitoring = () => monitoring;
+export const micLevel = () => engine?.micLevel() ?? 0;
+export const listening = () => !!engine?.listening;
+
 /** You joined a call: with backwards speech on, go on air straight away. */
 export function joinedCall() {
     if (fun().voiceBackwards) void airIfInCall();
@@ -78,7 +105,7 @@ export function joinedCall() {
 
 export function applyMix() {
     const s = settings.store;
-    engine?.setMix({ volume: s.volume, voice: s.voice, effectsVolume: s.effectsVolume, hear: s.hear, hearVolume: s.hearVolume, duck: s.duck, fade: s.fade });
+    engine?.setMix({ volume: s.volume, voice: s.voice, effectsVolume: s.effectsVolume, hear: s.hear, hearVolume: s.hearVolume, monitor: monitoring, monitorVolume: s.monitorVolume, duck: s.duck, fade: s.fade });
     changed();
 }
 
@@ -88,6 +115,8 @@ function getEngine() {
         engine.onEnded = () => void next(true);
         engine.setFun(fun());
         applyMix();
+        const e = engine;
+        void realSpeakerId().then(id => e.setHearDevice(id)).catch(() => { });
     }
     return engine;
 }
@@ -130,7 +159,7 @@ async function airIfInCall() {
     } catch (err) {
         airState = "error";
         airError = String((err as Error)?.message ?? err);
-        await e.goOffAir().catch(() => { });
+        await e.goOffAir(monitoring).catch(() => { });
         await giveBackMic().catch(() => { });
     }
     changed();
@@ -147,7 +176,7 @@ function releaseWhenIdle() {
 
 export async function release() {
     clearTimeout(releaseTimer);
-    if (engine?.isOnAir) await engine.goOffAir();
+    if (engine?.isOnAir) await engine.goOffAir(monitoring);
     await giveBackMic().catch(() => { });
     if (airState === "on") airState = "off";
     changed();
@@ -299,6 +328,7 @@ export function leftCall() {
 
 export async function shutDown() {
     clearTimeout(releaseTimer);
+    monitoring = false;
     await giveBackMic().catch(() => { });
     const e = engine;
     engine = undefined;

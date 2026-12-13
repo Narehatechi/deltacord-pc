@@ -338,3 +338,47 @@
 .jb-button-on svg {
     color: var(--deltacord-accent, #b48cff) !important;
 }
+
+.jb-meter {
+    height: 8px;
+    border: 1px solid #fff;
+    background: #000;
+}
+
+.jb-meter-fill {
+    width: 0;
+    height: 100%;
+    background: var(--deltacord-accent, #b48cff);
+    transition: width 60ms linear;
+}
+
+.jb-listen {
+    min-height: 16px;
+    color: #ff0;
+    font-size: 12px;
+}
+
+.dc-toasts {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 2147483600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transform: translateX(-50%);
+    font-family: "Determination Mono", monospace;
+    pointer-events: none;
+}
+
+.dc-toast {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    pointer-events: auto;
+}

@@ -19,6 +19,7 @@ export const settings = definePluginSettings({
     effectsVolume: { type: OptionType.NUMBER, description: "Sound effects loudness (0 to 2).", default: 1, hidden: true },
     hear: { type: OptionType.BOOLEAN, description: "Hear the music yourself too.", default: true, hidden: true },
     hearVolume: { type: OptionType.NUMBER, description: "How loud you hear it (0 to 1.5).", default: 0.6, hidden: true },
+    monitorVolume: { type: OptionType.NUMBER, description: "How loud you hear your own mic (0 to 1.5).", default: 1, hidden: true },
     duck: { type: OptionType.BOOLEAN, description: "Lower the music while you talk.", default: false, hidden: true },
     fade: { type: OptionType.BOOLEAN, description: "Fade songs in, and out when stopped.", default: true, hidden: true },
     repeat: { type: OptionType.STRING, description: "off, all or one.", default: "off", hidden: true },

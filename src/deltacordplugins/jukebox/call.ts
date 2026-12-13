@@ -69,6 +69,17 @@ export async function realMicId(): Promise<string> {
     return match?.deviceId ?? "default";
 }
 
+/** The browser's id for the speakers or headset Discord plays through, so you hear yourself there too. */
+export async function realSpeakerId(): Promise<string> {
+    const discordId = MediaEngineStore.getOutputDeviceId();
+    const name = Object.values(MediaEngineStore.getOutputDevices() ?? {}).find(d => d.id === discordId)?.name;
+    if (!name || discordId === "default") return "";
+    const outputs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audiooutput" && !CABLE_IN.test(d.label));
+    const match = outputs.find(d => d.label === name)
+        ?? outputs.find(d => d.label && (d.label.includes(name) || name.includes(d.label.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i, ""))));
+    return match?.deviceId ?? "";
+}
+
 function setNoise(suppression: boolean, cancellation: boolean) {
     try {
         AudioActions.setNoiseSuppression(suppression);
