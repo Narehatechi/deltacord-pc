@@ -1,5 +1,7 @@
-// Deltacord installer for Windows: downloads the latest Deltacord build and patches Discord to load it,
-// using Equicord's installer (Equilotl) in dev-install mode so it loads Deltacord instead of Equicord.
+// Deltacord installer for Windows and Linux: downloads the latest Deltacord build and patches Discord to
+// load it, using Equicord's installer (Equilotl) in dev-install mode so it loads Deltacord instead of
+// Equicord. What differs between the two (folders, the patcher's file, closing and starting Discord,
+// asking for permission on Linux) is in os_windows.go and os_linux.go.
 package main
 
 import (
@@ -8,7 +10,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -16,9 +17,8 @@ import (
 
 const (
 	asarURL      = "https://github.com/Narehatechi/deltacord-pc/releases/download/latest/desktop.asar"
-	equilotlURL  = "https://github.com/Equicord/Equilotl/releases/latest/download/EquilotlCli.exe"
+	equilotlBase = "https://github.com/Equicord/Equilotl/releases/latest/download/"
 	userAgent    = "Deltacord-Installer"
-	discordProcs = "Discord.exe,DiscordPTB.exe,DiscordCanary.exe"
 )
 
 var in = bufio.NewReader(os.Stdin)
@@ -29,9 +29,17 @@ func main() {
 	fmt.Println("  * A Discord mod, now on your PC.")
 	fmt.Println()
 
-	dataDir := filepath.Join(os.Getenv("APPDATA"), "Deltacord")
+	if err := checkUser(); err != nil {
+		fmt.Println("  " + err.Error())
+		fmt.Println()
+		fmt.Print("  Press Enter to close.")
+		in.ReadString('\n')
+		os.Exit(1)
+	}
+
+	dataDir := dataFolder()
 	asar := filepath.Join(dataDir, "deltacord.asar")
-	equilotl := filepath.Join(dataDir, "installer", "EquilotlCli.exe")
+	equilotl := filepath.Join(dataDir, "installer", equilotlFile)
 
 	fmt.Println("  Press Enter to install or update Deltacord.")
 	fmt.Println("  Type U and press Enter to uninstall it.")
@@ -76,18 +84,20 @@ func run(dataDir, asar, equilotl, action string) error {
 	closeDiscord()
 
 	step("Getting the Discord patcher")
-	if err := download(equilotlURL, equilotl); err != nil {
+	if err := download(equilotlBase+equilotlFile, equilotl); err != nil {
+		return err
+	}
+	if err := os.Chmod(equilotl, 0o755); err != nil {
 		return err
 	}
 
 	step("Patching Discord")
-	cmd := exec.Command(equilotl, action, "-branch", "auto")
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	cmd.Env = append(os.Environ(),
+	cmd := patcherCommand(equilotl, []string{action, "-branch", "auto"}, []string{
 		"EQUICORD_DEV_INSTALL=1",
-		"EQUICORD_DIRECTORY="+asar,
-		"EQUICORD_USER_DATA_DIR="+dataDir,
-	)
+		"EQUICORD_DIRECTORY=" + asar,
+		"EQUICORD_USER_DATA_DIR=" + dataDir,
+	})
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("the patcher failed (%w)", err)
 	}
@@ -128,20 +138,6 @@ func download(url, dest string) error {
 	}
 	os.Remove(dest)
 	return os.Rename(tmp, dest)
-}
-
-func closeDiscord() {
-	for _, p := range strings.Split(discordProcs, ",") {
-		exec.Command("taskkill", "/F", "/IM", p).Run()
-	}
-	time.Sleep(1500 * time.Millisecond)
-}
-
-func startDiscord() {
-	update := filepath.Join(os.Getenv("LOCALAPPDATA"), "Discord", "Update.exe")
-	if _, err := os.Stat(update); err == nil {
-		exec.Command(update, "--processStart", "Discord.exe").Start()
-	}
 }
 
 func step(text string) {

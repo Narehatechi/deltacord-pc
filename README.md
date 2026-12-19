@@ -4,12 +4,20 @@ Deltacord is a Discord desktop client mod, built on [Equicord](https://github.co
 
 ## Download
 
-**[Download DeltacordInstaller.exe](https://github.com/Narehatechi/deltacord-pc/releases/download/latest/DeltacordInstaller.exe)** (Windows)
+**[Download DeltacordInstaller.exe](https://github.com/Narehatechi/deltacord-pc/releases/download/latest/DeltacordInstaller.exe)** (Windows) · Linux: see below
 
 1. Double-click `DeltacordInstaller.exe`. If Windows says it protected your PC, click **More info**, then **Run anyway** (the installer isn't code-signed yet).
 2. Press Enter. It closes Discord, installs Deltacord and opens Discord again.
 
 That's it. Deltacord keeps itself up to date. To remove it, run the installer again, type `U` and press Enter.
+
+**Linux:** open a terminal and run
+
+```sh
+curl -fsSL https://github.com/Narehatechi/deltacord-pc/releases/download/latest/install-linux.sh | sh
+```
+
+Press Enter, and type your password if it asks (it needs it when Discord is installed in `/opt` or `/usr`). Run it as yourself, not with `sudo`. It works with the deb, rpm, tar, AUR and Flatpak versions of Discord, on x64 and ARM. You can also download [DeltacordInstaller-linux](https://github.com/Narehatechi/deltacord-pc/releases/download/latest/DeltacordInstaller-linux) yourself, `chmod +x` it and run it. Run it again to update or uninstall. On Linux, Deltacord keeps its files in `~/.config/Deltacord`. The Jukebox plays for you on Linux too, but sending it into calls needs VB-CABLE, which is Windows-only for now.
 
 It keeps all of Equicord's plugins and settings. Deltacord stores its own data in a `Deltacord` folder next to Discord's, so it won't touch an existing Equicord setup.
 

@@ -43,12 +43,16 @@ jobs:
                   go-version: "1.24"
                   cache: false
 
-            - name: Build the Windows installer
+            - name: Build the installers
               working-directory: installer
-              run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o ../dist/release/DeltacordInstaller.exe .
+              run: |
+                  GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o ../dist/release/DeltacordInstaller.exe .
+                  GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o ../dist/release/DeltacordInstaller-linux .
+                  GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o ../dist/release/DeltacordInstaller-linux-arm64 .
+                  cp install-linux.sh ../dist/release/
 
             - name: Publish the latest release
               run: |
                   gh release view latest > /dev/null 2>&1 || gh release create latest --title "Deltacord" --notes "The latest Deltacord build." --target "$GITHUB_SHA"
-                  gh release edit latest --title "Deltacord $GITHUB_SHA" --notes "To install Deltacord, download **DeltacordInstaller.exe** below and double-click it. Run it again any time to update or uninstall."
+                  gh release edit latest --title "Deltacord $GITHUB_SHA" --notes-file installer/release-notes.md
                   gh release upload latest --clobber dist/release/*
