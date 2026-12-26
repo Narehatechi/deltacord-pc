@@ -3,7 +3,10 @@
     inset: 0;
     z-index: 2147483000;
     pointer-events: none;
-    font-family: "Determination Mono", "DTM-Mono", monospace;
+    font-family: "Deltacord Determination", "Determination Mono", monospace;
+    -webkit-font-smoothing: none;
+    font-smooth: never;
+    text-rendering: optimizespeed;
 }
 
 /* "* Tulip joins the party!" */
@@ -16,8 +19,8 @@
     border: 3px solid #fff;
     background: #000;
     color: var(--dc-say-color, #fff);
-    font-size: 20px;
-    line-height: 1.3;
+    font-size: 32px;
+    line-height: 32px;
     transform: translateX(-50%);
     animation: dc-ov-in 150ms steps(3) both;
 }
@@ -81,8 +84,8 @@
     align-items: center;
     gap: 8px;
     box-sizing: border-box;
-    width: 196px;
-    height: 58px;
+    width: 224px;
+    height: 72px;
     padding: 6px 8px;
     border: 2px solid #3a3a3a;
     background: rgb(0 0 0 / 82%);
@@ -104,8 +107,8 @@
 
 .dc-party-avatar {
     flex-shrink: 0;
-    width: 32px;
-    height: 32px;
+    width: 48px;
+    height: 48px;
     border: 2px solid var(--dc-party-color);
     background: #111;
     object-fit: cover;
@@ -121,7 +124,7 @@
 .dc-party-name {
     overflow: hidden;
     color: var(--dc-party-color);
-    font-size: 15px;
+    font-size: 16px;
     line-height: 16px;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -131,13 +134,13 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-top: 3px;
+    margin-top: 4px;
 }
 
 .dc-party-hp-label {
     color: #fff;
-    font-size: 12px;
-    line-height: 12px;
+    font-size: 16px;
+    line-height: 16px;
 }
 
 .dc-party-bar {
@@ -154,8 +157,8 @@
 
 .dc-party-state {
     min-height: 0;
-    font-size: 12px;
-    line-height: 12px;
+    font-size: 16px;
+    line-height: 16px;
 }
 
 .dc-party-state:empty {
@@ -191,5 +194,5 @@
     border: 2px solid #3a3a3a;
     background: rgb(0 0 0 / 82%);
     color: #fff;
-    font-size: 15px;
+    font-size: 16px;
 }

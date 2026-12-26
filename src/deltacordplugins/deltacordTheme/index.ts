@@ -7,7 +7,8 @@
 import { definePluginSettings } from "@api/Settings";
 import { Devs } from "@utils/constants";
 import definePlugin, { OptionType } from "@utils/types";
-import fontBase64 from "file://../../splash/DeterminationMono.ttf?base64";
+
+import { fontBase64 } from "../shared/font";
 
 type Palette = { accent: string; accentHover: string; danger: string; };
 

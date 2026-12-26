@@ -13,11 +13,14 @@
 
 export const isOverlay = () => (window as { __OVERLAY__?: boolean; }).__OVERLAY__ === true || location.pathname.startsWith("/overlay");
 
+import { addDeterminationFont } from "../shared/font";
+
 let layer: HTMLDivElement | undefined;
 
 /** A see-through layer above everything, that never takes clicks away from the game or Discord. */
 export function getLayer() {
     if (!layer || !layer.isConnected) {
+        addDeterminationFont();
         layer = document.createElement("div");
         layer.className = "dc-ov-layer";
         document.body.append(layer);
