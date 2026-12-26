@@ -1,0 +1,193 @@
+.dc-ov-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    pointer-events: none;
+    font-family: "Determination Mono", "DTM-Mono", monospace;
+}
+
+/* "* Tulip joins the party!" */
+.dc-ov-say {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    max-width: min(640px, calc(100vw - 32px));
+    padding: 10px 16px;
+    border: 3px solid #fff;
+    background: #000;
+    color: var(--dc-say-color, #fff);
+    font-size: 20px;
+    line-height: 1.3;
+    transform: translateX(-50%);
+    animation: dc-ov-in 150ms steps(3) both;
+}
+
+.dc-ov-rest {
+    color: transparent;
+}
+
+.dc-ov-out {
+    animation: dc-ov-out 250ms steps(4) both;
+}
+
+@keyframes dc-ov-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes dc-ov-out {
+    to {
+        opacity: 0;
+    }
+}
+
+/* The party */
+.dc-party {
+    position: absolute;
+    display: flex;
+    gap: 6px;
+}
+
+.dc-party[data-place="bottom"] {
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.dc-party[data-place="top"] {
+    top: 96px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.dc-party[data-place="left"],
+.dc-party[data-place="right"] {
+    top: 50%;
+    flex-direction: column;
+    transform: translateY(-50%);
+}
+
+.dc-party[data-place="left"] {
+    left: 16px;
+}
+
+.dc-party[data-place="right"] {
+    right: 16px;
+}
+
+.dc-party-member {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 196px;
+    height: 58px;
+    padding: 6px 8px;
+    border: 2px solid #3a3a3a;
+    background: rgb(0 0 0 / 82%);
+    color: #fff;
+    transition: border-color 80ms steps(2), transform 80ms steps(2);
+}
+
+.dc-party-speaking {
+    border-color: var(--dc-party-color);
+    transform: translateY(-4px);
+}
+
+.dc-party[data-place="left"] .dc-party-speaking,
+.dc-party[data-place="right"] .dc-party-speaking {
+    transform: none;
+}
+
+.dc-party-avatar {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--dc-party-color);
+    background: #111;
+    object-fit: cover;
+}
+
+.dc-party-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.dc-party-name {
+    overflow: hidden;
+    color: var(--dc-party-color);
+    font-size: 15px;
+    line-height: 16px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.dc-party-hp {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+}
+
+.dc-party-hp-label {
+    color: #fff;
+    font-size: 12px;
+    line-height: 12px;
+}
+
+.dc-party-bar {
+    flex: 1;
+    height: 8px;
+    background: #800000;
+}
+
+.dc-party-fill {
+    width: 0;
+    height: 100%;
+    background: var(--dc-party-color);
+}
+
+.dc-party-state {
+    min-height: 0;
+    font-size: 12px;
+    line-height: 12px;
+}
+
+.dc-party-state:empty {
+    display: none;
+}
+
+.dc-party-muted .dc-party-fill,
+.dc-party-muted .dc-party-avatar {
+    filter: grayscale(1);
+}
+
+.dc-party-muted .dc-party-state {
+    color: #aaa;
+}
+
+.dc-party-down {
+    opacity: 0.7;
+}
+
+.dc-party-down .dc-party-name,
+.dc-party-down .dc-party-state {
+    color: #ff3c3c;
+}
+
+.dc-party-down .dc-party-avatar {
+    border-color: #ff3c3c;
+    filter: grayscale(1);
+}
+
+.dc-party-more {
+    align-self: center;
+    padding: 6px 8px;
+    border: 2px solid #3a3a3a;
+    background: rgb(0 0 0 / 82%);
+    color: #fff;
+    font-size: 15px;
+}
