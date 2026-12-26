@@ -11,11 +11,7 @@
  * leave lines, and messages let through Do Not Disturb.
  */
 
-declare global {
-    interface Window { __OVERLAY__?: boolean; }
-}
-
-export const isOverlay = () => window.__OVERLAY__ === true || location.pathname.startsWith("/overlay");
+export const isOverlay = () => (window as { __OVERLAY__?: boolean; }).__OVERLAY__ === true || location.pathname.startsWith("/overlay");
 
 let layer: HTMLDivElement | undefined;
 
