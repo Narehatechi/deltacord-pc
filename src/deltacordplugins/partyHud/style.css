@@ -87,7 +87,9 @@
     border: 2px solid #3a3a3a;
     background: rgb(0 0 0 / 82%);
     color: #fff;
-    transition: border-color 80ms steps(2), transform 80ms steps(2);
+    transition:
+        border-color 80ms steps(2),
+        transform 80ms steps(2);
 }
 
 .dc-party-speaking {
