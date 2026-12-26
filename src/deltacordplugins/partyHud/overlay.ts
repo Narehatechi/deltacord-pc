@@ -14,6 +14,7 @@
 export const isOverlay = () => (window as { __OVERLAY__?: boolean; }).__OVERLAY__ === true || location.pathname.startsWith("/overlay");
 
 import { addDeterminationFont } from "../deltacordTheme/font";
+import { getLook, Look, SPEED } from "./look";
 
 let layer: HTMLDivElement | undefined;
 
@@ -33,44 +34,77 @@ export function removeLayer() {
     layer = undefined;
 }
 
-const queue: { text: string; color?: string; }[] = [];
+const queue: string[] = [];
 let showing = false;
 
-/** A Deltarune text box at the top: "* Tulip joins the party!", typed out letter by letter. */
-export function say(text: string, color?: string) {
-    queue.push({ text, color });
+/** A text box like Deltarune's: "* Tulip joins the party!", typed out letter by letter. */
+export function say(text: string) {
+    queue.push(text);
     if (!showing) void next();
 }
 
+/** Draws one line box with the look, into [into] (the overlay, or the editor's preview). */
+export function lineBox(look: Look) {
+    const box = document.createElement("div");
+    box.className = "dc-ov-say";
+    box.style.setProperty("--say-size", `${look.lineSize}px`);
+    box.style.setProperty("--say-color", look.lineColor);
+    box.style.setProperty("--say-bg", look.lineBg);
+    box.style.setProperty("--say-border", look.lineBorder);
+    box.style.setProperty("--say-border-width", `${Math.max(2, look.lineSize / 8)}px`);
+    box.style.setProperty("--say-pad", `${look.lineSize / 2}px`);
+    return box;
+}
+
+/** Puts a line box at the top, middle or bottom, on whole pixels. */
+export function placeLine(box: HTMLElement, look: Look, area: { width: number; height: number; }) {
+    const w = box.offsetWidth;
+    const h = box.offsetHeight;
+    const top = look.linePlace === "center" ? (area.height - h) / 2 : look.linePlace === "bottom" ? area.height - h - area.height * 0.25 : 24;
+    box.style.left = `${Math.round((area.width - w) / 2)}px`;
+    box.style.top = `${Math.round(top)}px`;
+}
+
+/** Types [text] into [box]. */
+export async function typeInto(box: HTMLElement, text: string, look: Look, onFrame?: () => void) {
+    const shown = document.createElement("span");
+    const rest = document.createElement("span");
+    rest.className = "dc-ov-rest";
+    rest.textContent = text;
+    box.replaceChildren(shown, rest);
+    onFrame?.();
+    const chars = [...text];
+    const ms = SPEED[look.lineSpeed];
+    if (!ms) {
+        shown.textContent = text;
+        rest.textContent = "";
+        return;
+    }
+    for (let i = 1; i <= chars.length; i++) {
+        shown.textContent = chars.slice(0, i).join("");
+        rest.textContent = chars.slice(i).join("");
+        await wait(ms);
+    }
+}
+
 async function next() {
-    const line = queue.shift();
-    if (!line) {
+    const text = queue.shift();
+    if (text === undefined) {
         showing = false;
         return;
     }
     showing = true;
-    const box = document.createElement("div");
-    box.className = "dc-ov-say";
-    if (line.color) box.style.setProperty("--dc-say-color", line.color);
-    const shown = document.createElement("span");
-    const rest = document.createElement("span");
-    rest.className = "dc-ov-rest";
-    rest.textContent = line.text;
-    box.append(shown, rest);
+    const look = getLook();
+    const box = lineBox(look);
     getLayer().append(box);
-
-    const chars = [...line.text];
-    for (let i = 1; i <= chars.length; i++) {
-        shown.textContent = chars.slice(0, i).join("");
-        rest.textContent = chars.slice(i).join("");
-        await wait(28);
-    }
-    // Longer lines stay a little longer; more lines waiting, a little shorter.
-    await wait(Math.min(4500, 1600 + chars.length * 40) / (queue.length ? 2 : 1));
+    const area = () => ({ width: window.innerWidth, height: window.innerHeight });
+    await typeInto(box, text, look, () => placeLine(box, look, area()));
+    // More lines waiting: each one stays half as long.
+    await wait((look.lineTime * 1000) / (queue.length ? 2 : 1));
     box.classList.add("dc-ov-out");
     await wait(250);
     box.remove();
     void next();
 }
 
-const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+export const wait = (ms: number) => new Promise(r => setTimeout(r, ms));

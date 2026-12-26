@@ -1,3 +1,156 @@
+/* Deltalogger's window, in the style of Deltacord's own: black, white borders, the pixel font. */
+
+.dc-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: grid;
+    place-items: center;
+    background: rgb(0 0 0 / 0.75);
+    font-family: "Determination Mono", monospace;
+}
+
+.dc-modal {
+    width: min(760px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    display: flex;
+    flex-direction: column;
+    background: #000;
+    color: #fff;
+    border: 4px solid #fff;
+    box-shadow:
+        0 0 0 2px #000,
+        0 12px 48px rgb(0 0 0 / 0.8);
+}
+
+.dc-modal.dc-wide {
+    width: min(1040px, calc(100vw - 32px));
+}
+
+.dc-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 2px solid #fff;
+}
+
+.dc-modal-title {
+    font-size: 22px;
+}
+
+.dc-modal-body {
+    overflow: auto;
+    padding: 16px 18px 20px;
+}
+
+.dc-close {
+    background: none;
+    border: 0;
+    color: #fff;
+    font: inherit;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.dc-close:hover {
+    color: var(--deltacord-accent, #b48cff);
+}
+
+.dc-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.dc-button {
+    padding: 7px 14px;
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.dc-button:hover {
+    color: var(--deltacord-accent, #b48cff);
+    border-color: var(--deltacord-accent, #b48cff);
+}
+
+.dc-button.dc-primary {
+    background: var(--deltacord-accent, #b48cff);
+    border-color: var(--deltacord-accent, #b48cff);
+    color: #000;
+}
+
+.dc-button.dc-primary:hover {
+    background: var(--deltacord-accent-hover, #cdb3ff);
+    border-color: var(--deltacord-accent-hover, #cdb3ff);
+    color: #000;
+}
+
+.dc-button.dc-danger {
+    border-color: #ff3b3b;
+    color: #ff3b3b;
+}
+
+.dc-button:focus-visible,
+.dc-select:focus-visible,
+.dc-input:focus-visible {
+    outline: 2px solid var(--deltacord-accent, #b48cff);
+    outline-offset: 2px;
+}
+
+.dc-select,
+.dc-input,
+.dc-textarea {
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 14px;
+}
+
+.dc-input {
+    min-width: 220px;
+}
+
+.dc-toasts {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 2147483600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transform: translateX(-50%);
+    font-family: "Determination Mono", monospace;
+    pointer-events: none;
+}
+
+.dc-toast {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    pointer-events: auto;
+}
+
+.dc-empty {
+    padding: 28px 0;
+    text-align: center;
+    color: #a0a0a0;
+}
+
+/* ---- The overlay layer and join/leave lines ---- */
+
 .dc-ov-layer {
     position: fixed;
     inset: 0;
@@ -5,23 +158,20 @@
     pointer-events: none;
     font-family: "Deltacord Determination", "Determination Mono", monospace;
     -webkit-font-smoothing: none;
-    font-smooth: never;
     text-rendering: optimizespeed;
 }
 
-/* "* Tulip joins the party!" */
 .dc-ov-say {
     position: absolute;
-    top: 24px;
-    left: 50%;
-    max-width: min(640px, calc(100vw - 32px));
-    padding: 10px 16px;
-    border: 3px solid #fff;
-    background: #000;
-    color: var(--dc-say-color, #fff);
-    font-size: 32px;
-    line-height: 32px;
-    transform: translateX(-50%);
+    box-sizing: border-box;
+    max-width: calc(100% - 32px);
+    padding: calc(var(--say-pad) / 2) var(--say-pad);
+    border: var(--say-border-width) solid var(--say-border);
+    background: var(--say-bg);
+    color: var(--say-color);
+    font-size: var(--say-size);
+    line-height: var(--say-size);
+    white-space: pre-wrap;
     animation: dc-ov-in 150ms steps(3) both;
 }
 
@@ -45,88 +195,90 @@
     }
 }
 
-/* The party */
+/* ---- The party ---- */
+
 .dc-party {
     position: absolute;
     display: flex;
-    gap: 8px;
+    gap: var(--p-gap);
+    align-items: flex-end;
 }
 
-.dc-party[data-place="bottom"] {
-    bottom: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-}
-
-.dc-party[data-place="top"] {
-    top: 96px;
-    left: 50%;
-    transform: translateX(-50%);
-}
-
-.dc-party[data-place="left"],
-.dc-party[data-place="right"] {
-    top: 50%;
+.dc-party[data-dir="column"] {
     flex-direction: column;
-    transform: translateY(-50%);
+    align-items: flex-start;
 }
 
-.dc-party[data-place="left"] {
-    left: 16px;
-}
-
-.dc-party[data-place="right"] {
-    right: 16px;
+.dc-party[data-font="discord"] {
+    font-family: var(--font-primary, "gg sans"), sans-serif;
 }
 
 .dc-party-member {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--p-pad);
     box-sizing: border-box;
-    width: 336px;
-    height: 96px;
-    padding: 8px 12px;
-    border: 4px solid #3a3a3a;
-    background: rgb(0 0 0 / 82%);
+    width: var(--p-width);
+    padding: var(--p-pad);
+    border: var(--p-border) solid var(--p-border-color);
+    background: var(--p-bg);
     color: #fff;
-    transition:
-        border-color 80ms steps(2),
-        transform 80ms steps(2);
 }
 
-.dc-party-speaking {
-    border-color: var(--dc-party-color);
-    transform: translateY(-8px);
+.dc-party[data-talk="lift"] .dc-party-speaking,
+.dc-party[data-talk="both"] .dc-party-speaking {
+    transform: translateY(calc(var(--p-lift) * -1));
 }
 
-.dc-party[data-place="left"] .dc-party-speaking,
-.dc-party[data-place="right"] .dc-party-speaking {
+.dc-party[data-dir="column"] .dc-party-speaking {
     transform: none;
+}
+
+.dc-party[data-talk="glow"] .dc-party-speaking,
+.dc-party[data-talk="both"] .dc-party-speaking {
+    border-color: var(--dc-party-color);
+}
+
+.dc-party[data-talk="lift"] .dc-party-speaking {
+    border-color: var(--dc-party-color);
 }
 
 .dc-party-avatar {
     flex-shrink: 0;
-    width: 64px;
-    height: 64px;
-    border: 4px solid var(--dc-party-color);
     box-sizing: border-box;
+    width: var(--p-avatar);
+    height: var(--p-avatar);
+    border: var(--p-border) solid var(--dc-party-color);
     background: #111;
     object-fit: cover;
+}
+
+.dc-party[data-shape="circle"] .dc-party-avatar {
+    border-radius: 50%;
+}
+
+.dc-party-no-avatar .dc-party-avatar,
+.dc-party-no-hp .dc-party-hp {
+    display: none;
+}
+
+.dc-party-no-avatar-border .dc-party-avatar {
+    border: 0;
 }
 
 .dc-party-info {
     display: flex;
     flex: 1;
     flex-direction: column;
+    gap: calc(var(--p-text) / 4);
     min-width: 0;
 }
 
 .dc-party-name {
     overflow: hidden;
-    color: var(--dc-party-color);
-    font-size: 32px;
-    line-height: 32px;
+    color: var(--dc-party-name);
+    font-size: var(--p-text);
+    line-height: var(--p-text);
     white-space: nowrap;
     text-overflow: ellipsis;
 }
@@ -134,20 +286,24 @@
 .dc-party-hp {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 8px;
+    gap: calc(var(--p-text) / 4);
 }
 
 .dc-party-hp-label {
-    color: #fff;
-    font-size: 32px;
-    line-height: 32px;
+    color: var(--p-label);
+    font-size: var(--p-text);
+    line-height: var(--p-text);
+}
+
+.dc-party-hp-label:empty {
+    display: none;
 }
 
 .dc-party-bar {
     flex: 1;
-    height: 16px;
-    background: #800000;
+    min-width: 32px;
+    height: var(--p-bar);
+    background: var(--p-bar-back);
 }
 
 .dc-party-fill {
@@ -157,8 +313,8 @@
 }
 
 .dc-party-state {
-    font-size: 32px;
-    line-height: 32px;
+    font-size: var(--p-text);
+    line-height: var(--p-text);
 }
 
 .dc-party-state:empty {
@@ -166,40 +322,204 @@
 }
 
 /* MUTED or DOWN takes the bar's place. */
-.dc-party-state:not(:empty) ~ .dc-party-bar,
 .dc-party-hp:has(.dc-party-state:not(:empty)) .dc-party-bar {
     display: none;
 }
 
-.dc-party-muted .dc-party-fill,
-.dc-party-muted .dc-party-avatar {
-    filter: grayscale(1);
-}
-
 .dc-party-muted .dc-party-state {
-    color: #aaa;
+    color: var(--p-muted);
 }
 
-.dc-party-down {
-    opacity: 0.7;
+.dc-party-grey .dc-party-muted .dc-party-avatar,
+.dc-party-grey .dc-party-down .dc-party-avatar {
+    filter: grayscale(1);
 }
 
 .dc-party-down .dc-party-name,
 .dc-party-down .dc-party-state {
-    color: #ff3c3c;
+    color: var(--p-down);
 }
 
 .dc-party-down .dc-party-avatar {
-    border-color: #ff3c3c;
-    filter: grayscale(1);
+    border-color: var(--p-down);
 }
 
 .dc-party-more {
     align-self: center;
-    padding: 8px 12px;
-    border: 4px solid #3a3a3a;
-    background: rgb(0 0 0 / 82%);
+    padding: var(--p-pad);
+    border: var(--p-border) solid var(--p-border-color);
+    background: var(--p-bg);
     color: #fff;
-    font-size: 32px;
-    line-height: 32px;
+    font-size: var(--p-text);
+    line-height: var(--p-text);
+}
+
+/* ---- The editor ---- */
+
+.ph-editor {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 16px;
+    font-family: "Deltacord Determination", "Determination Mono", monospace;
+    font-size: 16px;
+    line-height: 16px;
+    -webkit-font-smoothing: none;
+}
+
+.ph-editor .dc-button,
+.ph-editor .dc-select,
+.ph-editor .dc-input {
+    font-size: 16px;
+}
+
+.ph-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 12px;
+}
+
+.ph-tab {
+    padding: 6px 8px;
+    border: 2px solid #555;
+    background: #000;
+    color: #aaa;
+    font: inherit;
+    cursor: pointer;
+}
+
+.ph-tab:hover {
+    color: #fff;
+}
+
+.ph-tab-on {
+    border-color: #fff;
+    color: #ff0;
+}
+
+.ph-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 560px;
+    overflow: auto;
+    padding-right: 4px;
+}
+
+.ph-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ph-row-line {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ph-label {
+    color: #fff;
+}
+
+.ph-value {
+    color: #ff0;
+}
+
+.ph-row input[type="range"] {
+    width: 100%;
+    accent-color: var(--deltacord-accent, #b48cff);
+}
+
+.ph-row input[type="color"] {
+    width: 48px;
+    height: 32px;
+    padding: 0;
+    border: 2px solid #fff;
+    background: #000;
+    cursor: pointer;
+}
+
+.ph-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--deltacord-accent, #b48cff);
+}
+
+.ph-hint {
+    color: #a0a0a0;
+}
+
+.ph-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ph-person {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ph-person-name {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.ph-stage-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+/* The preview: a pretend game screen, at real size, so what you see is what you get. */
+.ph-stage {
+    position: relative;
+    font-family: "Deltacord Determination", "Determination Mono", monospace;
+    -webkit-font-smoothing: none;
+    height: 560px;
+    overflow: hidden;
+    border: 2px solid #fff;
+    background:
+        linear-gradient(180deg, rgb(20 10 40 / 70%), rgb(0 0 0 / 30%)),
+        repeating-linear-gradient(90deg, #1b2a3a 0 64px, #182433 64px 128px);
+}
+
+.ph-stage .dc-ov-say {
+    animation: none;
+}
+
+.ph-map {
+    position: relative;
+    width: 256px;
+    height: 144px;
+    border: 2px solid #fff;
+    background: #102030;
+    cursor: crosshair;
+}
+
+.ph-map-dot {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    background: #ff0;
+    pointer-events: none;
+}
+
+.ph-textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 96px;
+    padding: 8px;
+    border: 2px solid #fff;
+    background: #000;
+    color: #fff;
+    font: inherit;
+    resize: vertical;
 }

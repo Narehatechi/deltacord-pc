@@ -11,10 +11,13 @@
  */
 
 import { ApplicationCommandInputType, sendBotMessage } from "@api/Commands";
+import { Button } from "@components/Button";
 import { Devs } from "@utils/constants";
 import definePlugin from "@utils/types";
 
+import { openEditor } from "./editor";
 import { callChannel, members, nameOf, startHud, stopHud } from "./hud";
+import { getLook } from "./look";
 import { isOverlay, removeLayer, say } from "./overlay";
 import { settings } from "./settings";
 import style from "./style.css?managed";
@@ -42,8 +45,9 @@ function checkParty() {
     const channelId = callChannel();
     const people = new Set(members().map(m => m.id));
     if (channelId && channelId === lastChannel && settings.store.lines && here()) {
-        for (const id of people) if (!lastPeople.has(id)) say(`* ${nameOf(id)} joins the party!`);
-        for (const id of lastPeople) if (!people.has(id)) say(`* ${nameOf(id)} fled.`);
+        const look = getLook();
+        for (const id of people) if (!lastPeople.has(id)) say(look.joinText.replaceAll("{name}", nameOf(id)));
+        for (const id of lastPeople) if (!people.has(id)) say(look.leaveText.replaceAll("{name}", nameOf(id)));
     }
     lastChannel = channelId;
     lastPeople = people;
@@ -51,7 +55,7 @@ function checkParty() {
 
 export default definePlugin({
     name: "PartyHUD",
-    description: "Deltacord's in-game overlay: everyone in your call as a Deltarune party with HP bars that fill as they talk, and \"* Tulip joins the party!\" when people join. Shows over games through Discord's overlay; /partyhud also shows it in Discord's own window.",
+    description: "Deltacord's in-game overlay: everyone in your call as a Deltarune party with HP bars that fill as they talk, and \"* Tulip joins the party!\" when people join. Shows over games through Discord's overlay; /partyhud also shows it in Discord's own window, and /partyhud-edit changes everything about how it looks.",
     authors: [Devs.Narehatechi],
     enabledByDefault: true,
     settings,
@@ -67,7 +71,21 @@ export default definePlugin({
         }
     },
 
+    settingsAboutComponent: () => <Button onClick={() => openEditor()}>Open the PartyHUD editor</Button>,
+
+    toolboxActions: {
+        "PartyHUD editor": () => openEditor()
+    },
+
     commands: [
+        {
+            name: "partyhud-edit",
+            description: "Change how the party HUD looks: size, colours, place, text, everything",
+            inputType: ApplicationCommandInputType.BUILT_IN,
+            execute() {
+                openEditor();
+            }
+        },
         {
             name: "partyhud",
             description: "Show or hide the party HUD in Discord's own window (it always shows over games)",
@@ -77,7 +95,7 @@ export default definePlugin({
                 refresh();
                 sendBotMessage(ctx.channel.id, {
                     content: settings.store.inDiscord
-                        ? "* The party HUD shows in this window now. Join a call to see it. /partyhud again to hide it."
+                        ? "* The party HUD shows in this window now. Join a call to see it. /partyhud again to hide it, /partyhud-edit to change how it looks."
                         : "* The party HUD only shows over games now."
                 });
             }
