@@ -13,7 +13,7 @@
 
 export const isOverlay = () => (window as { __OVERLAY__?: boolean; }).__OVERLAY__ === true || location.pathname.startsWith("/overlay");
 
-import { addDeterminationFont } from "../shared/font";
+import { addDeterminationFont } from "../deltacordTheme/font";
 
 let layer: HTMLDivElement | undefined;
 
