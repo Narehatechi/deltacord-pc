@@ -49,7 +49,7 @@
 .dc-party {
     position: absolute;
     display: flex;
-    gap: 6px;
+    gap: 8px;
 }
 
 .dc-party[data-place="bottom"] {
@@ -82,12 +82,12 @@
 .dc-party-member {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
     box-sizing: border-box;
-    width: 224px;
-    height: 72px;
-    padding: 6px 8px;
-    border: 2px solid #3a3a3a;
+    width: 336px;
+    height: 96px;
+    padding: 8px 12px;
+    border: 4px solid #3a3a3a;
     background: rgb(0 0 0 / 82%);
     color: #fff;
     transition:
@@ -97,7 +97,7 @@
 
 .dc-party-speaking {
     border-color: var(--dc-party-color);
-    transform: translateY(-4px);
+    transform: translateY(-8px);
 }
 
 .dc-party[data-place="left"] .dc-party-speaking,
@@ -107,9 +107,10 @@
 
 .dc-party-avatar {
     flex-shrink: 0;
-    width: 48px;
-    height: 48px;
-    border: 2px solid var(--dc-party-color);
+    width: 64px;
+    height: 64px;
+    border: 4px solid var(--dc-party-color);
+    box-sizing: border-box;
     background: #111;
     object-fit: cover;
 }
@@ -124,8 +125,8 @@
 .dc-party-name {
     overflow: hidden;
     color: var(--dc-party-color);
-    font-size: 16px;
-    line-height: 16px;
+    font-size: 32px;
+    line-height: 32px;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
@@ -133,19 +134,19 @@
 .dc-party-hp {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin-top: 4px;
+    gap: 8px;
+    margin-top: 8px;
 }
 
 .dc-party-hp-label {
     color: #fff;
-    font-size: 16px;
-    line-height: 16px;
+    font-size: 32px;
+    line-height: 32px;
 }
 
 .dc-party-bar {
     flex: 1;
-    height: 8px;
+    height: 16px;
     background: #800000;
 }
 
@@ -156,12 +157,17 @@
 }
 
 .dc-party-state {
-    min-height: 0;
-    font-size: 16px;
-    line-height: 16px;
+    font-size: 32px;
+    line-height: 32px;
 }
 
 .dc-party-state:empty {
+    display: none;
+}
+
+/* MUTED or DOWN takes the bar's place. */
+.dc-party-state:not(:empty) ~ .dc-party-bar,
+.dc-party-hp:has(.dc-party-state:not(:empty)) .dc-party-bar {
     display: none;
 }
 
@@ -190,9 +196,10 @@
 
 .dc-party-more {
     align-self: center;
-    padding: 6px 8px;
-    border: 2px solid #3a3a3a;
+    padding: 8px 12px;
+    border: 4px solid #3a3a3a;
     background: rgb(0 0 0 / 82%);
     color: #fff;
-    font-size: 16px;
+    font-size: 32px;
+    line-height: 32px;
 }

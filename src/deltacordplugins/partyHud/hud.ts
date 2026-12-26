@@ -81,8 +81,7 @@ function panel(m: Member) {
         <img class="dc-party-avatar" alt="">
         <div class="dc-party-info">
             <div class="dc-party-name"></div>
-            <div class="dc-party-hp"><span class="dc-party-hp-label">HP</span><div class="dc-party-bar"><div class="dc-party-fill"></div></div></div>
-            <div class="dc-party-state"></div>
+            <div class="dc-party-hp"><span class="dc-party-hp-label">HP</span><div class="dc-party-bar"><div class="dc-party-fill"></div></div><span class="dc-party-state"></span></div>
         </div>`;
     return el;
 }
