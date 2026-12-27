@@ -11,13 +11,18 @@
  * or that block overlays. Discord's window tells it what to draw.
  */
 
-import { BrowserWindow, IpcMainInvokeEvent, screen } from "electron";
+import { BrowserWindow, globalShortcut, IpcMainInvokeEvent, screen } from "electron";
 
 let win: BrowserWindow | undefined;
 let ready: Promise<unknown> | undefined;
 let watch: ReturnType<typeof setInterval> | undefined;
 let wanted = false;
 let overDiscord = false;
+/** While the menu or chat is open, the overlay takes the mouse and keyboard; otherwise it lets everything through. */
+let interactive = false;
+let hotkey = "";
+/** What was picked in the overlay's menu or typed in its chat, for Discord's window to carry out. */
+let actions: unknown[] = [];
 
 const alive = () => !!win && !win.isDestroyed();
 
@@ -25,7 +30,7 @@ function updateVisibility() {
     if (!alive()) return;
     const focused = BrowserWindow.getFocusedWindow();
     // Over games, not over Discord: hidden while a Discord window is the one in front (unless asked).
-    const show = wanted && (overDiscord || !focused || focused === win);
+    const show = interactive || (wanted && (overDiscord || !focused || focused === win));
     if (show && !win!.isVisible()) {
         win!.showInactive();
         win!.setAlwaysOnTop(true, "screen-saver");
@@ -67,6 +72,23 @@ export function openOverlay(e: IpcMainInvokeEvent, setup: unknown, options: unkn
     w.on("closed", () => {
         if (win === w) win = undefined;
     });
+    // The page has no way to call back (on purpose: it can't reach anything), so it writes what was
+    // picked to its console, and only those lines, marked, are read here.
+    w.webContents.on("console-message", (...args: unknown[]) => {
+        const first = args[0] as { message?: string; } | undefined;
+        const message = typeof args[2] === "string" ? args[2] : first?.message;
+        if (typeof message !== "string" || !message.startsWith("dc-overlay:")) return;
+        try {
+            const action = JSON.parse(message.slice("dc-overlay:".length));
+            if (action?.type === "close") setInteractive(false);
+            else if (actions.length < 50) actions.push(action);
+        } catch {
+            // Not ours.
+        }
+    });
+    w.on("blur", () => {
+        if (interactive) setInteractive(false);
+    });
     const page = "<!doctype html><html><head><meta charset=\"utf-8\"></head><body></body></html>";
     ready = w.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(page))
         .then(() => w.webContents.executeJavaScript(setup))
@@ -80,12 +102,66 @@ function run(code: string) {
     void ready.then(() => alive() && win!.webContents.executeJavaScript(code).catch(() => { }));
 }
 
-/** What to draw: the people in the call and the look. Empty: nothing, and the overlay hides. */
+/** What to draw: the people in the call and the look. Empty: nothing, and the overlay hides. Returns what was picked in it since last time. */
 export function drawOverlay(_e: IpcMainInvokeEvent, state: unknown) {
-    const s = state as { list?: unknown[]; };
+    const s = state as { list?: unknown[]; unchanged?: boolean; };
     wanted = Array.isArray(s?.list) && s.list.length > 0;
     updateVisibility();
-    run(`window.dcParty && window.dcParty(${JSON.stringify(state)})`);
+    if (!s?.unchanged) run(`window.dcParty && window.dcParty(${JSON.stringify(state)})`);
+    const picked = actions;
+    actions = [];
+    return picked;
+}
+
+/** A message popping up in the overlay. */
+export function notifyOverlay(_e: IpcMainInvokeEvent, note: unknown) {
+    run(`window.dcNotify && window.dcNotify(${JSON.stringify(note)})`);
+}
+
+/** Lets the overlay take the mouse and keyboard (for its menu and chat), or go back to letting everything through. */
+function setInteractive(on: boolean) {
+    if (!alive()) return;
+    interactive = on;
+    win!.setIgnoreMouseEvents(!on);
+    win!.setFocusable(on);
+    if (on) {
+        win!.showInactive();
+        win!.setAlwaysOnTop(true, "screen-saver");
+        win!.focus();
+        win!.webContents.focus();
+    } else {
+        win!.blur();
+        run("window.dcClosePanels && window.dcClosePanels()");
+        updateVisibility();
+    }
+}
+
+/** Opens the call menu or the chat over the game (or closes it). */
+export function toggleOverlayPanel(_e: IpcMainInvokeEvent | undefined, panel: unknown) {
+    if (!alive()) return;
+    if (interactive) return setInteractive(false);
+    setInteractive(true);
+    run(`window.dcOpenPanel && window.dcOpenPanel(${JSON.stringify(panel === "chat" ? "chat" : "menu")})`);
+}
+
+/** The key that opens the call menu over games (an Electron accelerator, like "Shift+`"). */
+export function setOverlayHotkey(_e: IpcMainInvokeEvent, key: unknown) {
+    if (hotkey) {
+        try {
+            globalShortcut.unregister(hotkey);
+        } catch {
+            // Already gone.
+        }
+        hotkey = "";
+    }
+    if (typeof key !== "string" || !key) return false;
+    try {
+        const ok = globalShortcut.register(key, () => toggleOverlayPanel(undefined, "menu"));
+        if (ok) hotkey = key;
+        return ok;
+    } catch {
+        return false;
+    }
 }
 
 /** A join/leave line. */
@@ -98,6 +174,9 @@ export function closeOverlay() {
     clearInterval(watch);
     watch = undefined;
     wanted = false;
+    interactive = false;
+    actions = [];
+    setOverlayHotkey(undefined as never, "");
     if (alive()) win!.destroy();
     win = undefined;
     ready = undefined;

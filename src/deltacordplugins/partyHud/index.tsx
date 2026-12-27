@@ -19,7 +19,7 @@ import { openEditor } from "./editor";
 import { callChannel, members, nameOf, startHud, stopHud } from "./hud";
 import { getLook, setLook, sharpSizes } from "./look";
 import { isOverlay, removeLayer, say } from "./overlay";
-import { ownOverlayWanted, sayOwnOverlay, startOwnOverlay, stopOwnOverlay } from "./ownOverlay";
+import { giveBackDiscordOverlay, openOwnOverlayPanel, ownOverlayWanted, sayOwnOverlay, startOwnOverlay, stopOwnOverlay } from "./ownOverlay";
 import { settings } from "./settings";
 import style from "./style.css?managed";
 
@@ -95,6 +95,22 @@ export default definePlugin({
 
     commands: [
         {
+            name: "partyhud-menu",
+            description: "Open the call menu over your game (the same as its hotkey)",
+            inputType: ApplicationCommandInputType.BUILT_IN,
+            execute() {
+                void openOwnOverlayPanel("menu");
+            }
+        },
+        {
+            name: "partyhud-chat",
+            description: "Open your call's chat over your game",
+            inputType: ApplicationCommandInputType.BUILT_IN,
+            execute() {
+                void openOwnOverlayPanel("chat");
+            }
+        },
+        {
             name: "partyhud-size",
             description: "Make the party HUD bigger or smaller",
             inputType: ApplicationCommandInputType.BUILT_IN,
@@ -135,6 +151,8 @@ export default definePlugin({
     ],
 
     start() {
+        // If Discord closed while Deltacord's overlay had Discord's switched off, it's switched back on first.
+        if (!ownOverlayWanted()) void giveBackDiscordOverlay();
         checkParty();
         refresh();
         watcher = setInterval(refresh, 1000);

@@ -92,6 +92,10 @@ export function partyEngine() {
         s.setProperty("--p-lift", `${look.textSize / 4}px`);
         box.style.transformOrigin = "0 0";
         box.style.transform = look.scale && look.scale !== 1 ? `scale(${look.scale})` : "";
+        box.style.setProperty("--p-bar-width", `${look.barWidth ?? 64}px`);
+        box.dataset.row = look.rowStyle ?? "stacked";
+        box.dataset.bar = look.barStyle ?? "solid";
+        box.dataset.place = look.place;
         box.dataset.dir = look.place === "left" || look.place === "right" ? "column" : look.direction;
         box.dataset.talk = look.talkEffect;
         box.dataset.shape = look.avatarShape;
@@ -173,6 +177,10 @@ export function partyEngine() {
         let top: number;
         switch (look.place) {
             case "top": left = (area.width - w) / 2; top = e; break;
+            case "top-left": left = e; top = e; break;
+            case "top-right": left = area.width - w - e; top = e; break;
+            case "bottom-left": left = e; top = area.height - h - e; break;
+            case "bottom-right": left = area.width - w - e; top = area.height - h - e; break;
             case "left": left = e; top = (area.height - h) / 2; break;
             case "right": left = area.width - w - e; top = (area.height - h) / 2; break;
             case "free": left = (area.width * look.x) / 100 - w / 2; top = (area.height * look.y) / 100 - h / 2; break;

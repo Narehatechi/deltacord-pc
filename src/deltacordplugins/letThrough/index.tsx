@@ -22,6 +22,7 @@ import { User } from "@vencord/discord-types";
 import { ChannelStore, Menu, NavigationRouter, SelectedChannelStore, UserStore } from "@webpack/common";
 
 import { nameOf } from "../partyHud/hud";
+import { notifyOwnOverlay } from "../partyHud/ownOverlay";
 import { getLayer, isOverlay } from "../partyHud/overlay";
 import { settings } from "./settings";
 import style from "./style.css?managed";
@@ -61,6 +62,8 @@ function reason(message: Message): string | undefined {
     const mentionsMe = (message.mentions ?? []).some(u => (typeof u === "string" ? u : u.id) === me);
     const s = settings.store;
 
+    // Your call's own chat (a voice channel's chat, or the DM or group you're calling in) always gets through.
+    if (message.channel_id === SelectedChannelStore.getVoiceChannelId()) return "your call's chat";
     if (isListed(author) && (isDm || mentionsMe || s.peopleEverywhere)) return "on your list";
     if (isDm && s.allDms) return "a DM";
     if (mentionsMe && s.allMentions) return "a mention";
@@ -169,6 +172,17 @@ function onMessage(message: Message) {
     // The sound and the system notification come from Discord's own window only, so they don't play twice
     // when the overlay is open too.
     if (isOverlay()) return;
+    // Deltacord's own overlay already shows your call's chat by itself; everything else let through goes there too.
+    if (why !== "your call's chat") {
+        const channel = ChannelStore.getChannel(message.channel_id);
+        notifyOwnOverlay({
+            avatar: UserStore.getUser(message.author.id)?.getAvatarURL?.(channel?.guild_id ?? undefined, 64, false),
+            title: nameOf(message.author.id, channel?.guild_id),
+            where: channel?.guild_id ? `in #${channel.name}` : "",
+            text: preview(message),
+            tag: "let through Do Not Disturb"
+        });
+    }
     if (settings.store.sound) chime();
     if (settings.store.windows && !document.hasFocus()) void systemNotification(message);
 }

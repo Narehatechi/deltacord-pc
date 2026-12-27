@@ -19,15 +19,16 @@ import { lineBox, placeLine, typeInto } from "./overlay";
 import { settings } from "./settings";
 
 type Key = keyof Look;
-type Tab = "place" | "panels" | "names" | "hp" | "colours" | "lines" | "looks";
+type Tab = "place" | "panels" | "names" | "hp" | "colours" | "lines" | "overlay" | "looks";
 
 const TABS: { id: Tab; label: string; }[] = [
-    { id: "place", label: "Place" },
-    { id: "panels", label: "Panels" },
+    { id: "place", label: "Size, place" },
+    { id: "panels", label: "Rows" },
     { id: "names", label: "Names" },
     { id: "hp", label: "HP bar" },
     { id: "colours", label: "Colours" },
     { id: "lines", label: "Lines" },
+    { id: "overlay", label: "Overlay" },
     { id: "looks", label: "Looks" }
 ];
 
@@ -72,7 +73,7 @@ function toggle(label: string, key: Key) {
     return row(label, input, true);
 }
 
-function settingToggle(label: string, key: "hud" | "lines" | "inDiscord" | "overDiscord") {
+function settingToggle(label: string, key: "hud" | "lines" | "inDiscord" | "overDiscord" | "replaceDiscordOverlay" | "overlayNotifications") {
     const input = h("input", { type: "checkbox", checked: settings.store[key] });
     input.addEventListener("change", () => {
         settings.store[key] = input.checked;
@@ -149,17 +150,13 @@ function placeTab(redraw: () => void) {
     });
     showDot();
 
-    const overlay = row("Over games, shown by", select(settings.store.overlay, [
-        { label: "Deltacord's own overlay (any game)", value: "deltacord" },
-        { label: "Discord's in-game overlay", value: "discord" }
-    ], v => { settings.store.overlay = v; }));
     return [
-        settingToggle("Show the party", "hud"),
         sizeSlider(),
-        overlay,
-        settingToggle("Keep it over Discord too", "overDiscord"),
-        settingToggle("Also in Discord's own window", "inDiscord"),
         choice("Where", "place", [
+            { label: "Top left corner", value: "top-left" },
+            { label: "Top right corner", value: "top-right" },
+            { label: "Bottom left corner", value: "bottom-left" },
+            { label: "Bottom right corner", value: "bottom-right" },
             { label: "Bottom middle", value: "bottom" },
             { label: "Top middle", value: "top" },
             { label: "Left side", value: "left" },
@@ -183,9 +180,12 @@ function placeTab(redraw: () => void) {
 
 function panelsTab() {
     return [
-        sizeSlider(),
-        slider("Panel width", "width", 0, 640, 8),
-        h("span", { class: "ph-hint" }, "\"off\" makes each panel as wide as its name."),
+        choice("Each person is", "rowStyle", [
+            { label: "One slim row (avatar, name, bar)", value: "inline" },
+            { label: "A panel (name above the HP bar)", value: "stacked" }
+        ]),
+        slider("Width", "width", 0, 640, 8),
+        h("span", { class: "ph-hint" }, "\"off\" fits the names."),
         slider("Inner space", "padding", 0, 32, 2),
         slider("Border", "border", 0, 12, 2),
         color("Panel colour", "panelColor"),
@@ -236,7 +236,9 @@ function hpTab() {
         toggle("Show the HP bar", "showHp"),
         text("Label", "hpLabel", "Leave it empty for no label."),
         color("Label colour", "labelColor"),
+        choice("Style", "barStyle", [{ label: "Blocks ▮▮▮▯", value: "blocks" }, { label: "Plain bar", value: "solid" }]),
         slider("Bar height", "barHeight", 2, 48, 2),
+        slider("Bar width (slim rows)", "barWidth", 16, 256, 8),
         color("Empty bar colour", "barBack"),
         choice("The bar shows", "barMode", [
             { label: "How loud they are", value: "voice" },
@@ -274,6 +276,36 @@ function coloursTab(redraw: () => void) {
     return [
         h("div", { class: "ph-row" }, h("span", { class: "ph-label" }, "Party colours, given out in order"), swatches),
         h("div", { class: "ph-row" }, h("span", { class: "ph-label" }, "People in your call"), ...people)
+    ];
+}
+
+function settingChoice(label: string, key: "overlay" | "overlayScreen", options: { label: string; value: string; }[]) {
+    return row(label, select(settings.store[key], options, v => {
+        settings.store[key] = v;
+    }));
+}
+
+function overlayTab() {
+    const hotkey = h("input", { class: "dc-input", value: settings.store.overlayHotkey, placeholder: "Shift+`" });
+    hotkey.addEventListener("change", () => {
+        settings.store.overlayHotkey = hotkey.value.trim();
+    });
+    return [
+        settingToggle("Show the party", "hud"),
+        settingChoice("Over games, shown by", "overlay", [
+            { label: "Deltacord's own overlay (any game)", value: "deltacord" },
+            { label: "Discord's in-game overlay", value: "discord" }
+        ]),
+        settingToggle("Switch Discord's overlay off while Deltacord's is on", "replaceDiscordOverlay"),
+        settingToggle("Messages pop up over games", "overlayNotifications"),
+        h("span", { class: "ph-hint" }, "DMs and mentions, and always your call's chat, even on Do Not Disturb."),
+        h("div", { class: "ph-row" }, row("Call menu key", hotkey), h("span", { class: "ph-hint" }, "Opens mute, deafen, the Jukebox, chat and leave over the game. Like Shift+` or Ctrl+Shift+M.")),
+        settingChoice("Screen", "overlayScreen", [
+            { label: "The main screen", value: "primary" },
+            { label: "The screen Discord is on", value: "discord" }
+        ]),
+        settingToggle("Keep it showing over Discord too", "overDiscord"),
+        settingToggle("Also inside Discord's window", "inDiscord")
     ];
 }
 
@@ -388,18 +420,20 @@ export function openEditor(tab: Tab = "place") {
                     : id === "hp" ? hpTab()
                         : id === "colours" ? coloursTab(rebuild)
                             : id === "lines" ? linesTab(() => void playLine())
-                                : looksTab(rebuild);
+                                : id === "overlay" ? overlayTab()
+                                    : looksTab(rebuild);
         controls.replaceChildren(...parts);
         controls.scrollTop = 0;
     };
     showTab(tab);
 
     const body = h("div", { class: "ph-editor" },
-        h("div", null, tabs, controls),
+        tabs,
+        controls,
         h("div", { class: "ph-stage-wrap" },
-            h("div", { class: "dc-buttons" }, source, button("Show me a line", () => void playLine())),
+            h("div", { class: "ph-stage-bar" }, source, button("Line", () => void playLine())),
             stage,
-            h("span", { class: "ph-hint" }, "Changes are saved as you go, and show over your games next time the overlay opens.")));
+            h("span", { class: "ph-hint" }, "Saved as you go.")));
 
     close = openModal("PARTY HUD", body, { wide: true, onClose: () => clearInterval(timer) });
     draw();

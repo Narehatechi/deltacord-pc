@@ -26,6 +26,22 @@ export const settings = definePluginSettings({
             { label: "Discord's in-game overlay", value: "discord" }
         ]
     },
+    replaceDiscordOverlay: {
+        type: OptionType.BOOLEAN,
+        description: "While Deltacord's own overlay is on, switch Discord's in-game overlay off (it's switched back on after), so there aren't two.",
+        default: true
+    },
+    overlayNotifications: {
+        type: OptionType.BOOLEAN,
+        description: "Show DMs and mentions in Deltacord's overlay, and always everything said in your call's chat (even on Do Not Disturb).",
+        default: true
+    },
+    overlayHotkey: {
+        type: OptionType.STRING,
+        description: "The key that opens the call menu over games: mute, deafen, the Jukebox, chat, leave the call (like Shift+` or Ctrl+Shift+M). Leave empty for none.",
+        default: "Shift+`",
+        onChange: (v: string) => void VencordNative.pluginHelpers.PartyHUD?.setOverlayHotkey(v)
+    },
     overlayScreen: {
         type: OptionType.SELECT,
         description: "Which screen Deltacord's own overlay covers (takes effect next time it opens).",

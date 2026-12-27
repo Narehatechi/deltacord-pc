@@ -354,12 +354,233 @@
     line-height: var(--p-text);
 }
 
+/* ---- Slim rows (the corner list) ---- */
+
+.dc-party[data-dir="column"][data-row="inline"] {
+    align-items: stretch;
+}
+
+.dc-party[data-place$="right"][data-dir="column"]:not([data-row="inline"]) {
+    align-items: flex-end;
+}
+
+.dc-party[data-row="inline"] .dc-party-member {
+    gap: calc(var(--p-pad) * 2);
+}
+
+.dc-party[data-row="inline"] .dc-party-info {
+    flex-direction: row;
+    align-items: center;
+    gap: calc(var(--p-text) / 2);
+}
+
+.dc-party[data-row="inline"] .dc-party-name {
+    flex: 1;
+    min-width: 0;
+}
+
+.dc-party[data-row="inline"] .dc-party-hp {
+    flex: none;
+}
+
+.dc-party[data-row="inline"] .dc-party-bar {
+    flex: none;
+    width: var(--p-bar-width);
+    min-width: 0;
+}
+
+.dc-party[data-row="inline"] .dc-party-member:not(.dc-party-speaking) .dc-party-name {
+    filter: brightness(0.8);
+}
+
+.dc-party[data-row="inline"] .dc-party-speaking .dc-party-avatar {
+    outline: 2px solid var(--dc-party-color);
+    outline-offset: 0;
+}
+
+/* Blocks, like ▮▮▮▮▯▯: the bar is cut into 6px pieces with 2px between. */
+.dc-party[data-bar="blocks"] .dc-party-bar {
+    mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+}
+
+.dc-party-member {
+    transition: opacity 300ms steps(4);
+}
+
+/* ---- Deltacord's own overlay: messages, the call menu, the chat ---- */
+
+.ov-notes {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 352px;
+}
+
+.ov-note {
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    border: 2px solid #fff;
+    background: rgb(0 0 0 / 88%);
+    color: #fff;
+    font-size: 16px;
+    line-height: 16px;
+    animation: dc-ov-in 150ms steps(3) both;
+}
+
+.ov-note-face {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    background: #222;
+    object-fit: cover;
+}
+
+.ov-note-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.ov-note-head {
+    overflow: hidden;
+    color: #ff0;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.ov-note-where,
+.ov-note-tag {
+    color: #8a8a8a;
+}
+
+.ov-note-text {
+    overflow-wrap: anywhere;
+}
+
+.ov-panel {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-sizing: border-box;
+    padding: 12px 16px;
+    border: 4px solid #fff;
+    background: #000;
+    color: #fff;
+    font-size: 16px;
+    line-height: 16px;
+    pointer-events: auto;
+}
+
+.ov-panel-head {
+    margin-bottom: 8px;
+    color: #ff0;
+}
+
+.ov-hint {
+    margin-top: 8px;
+    color: #6a6a6a;
+}
+
+.ov-menu {
+    width: 272px;
+}
+
+.ov-item {
+    position: relative;
+    padding: 4px 0 4px 24px;
+    cursor: pointer;
+}
+
+.ov-item-on {
+    color: #ff0;
+}
+
+/* The SOUL, by the picked one. */
+.ov-item-on::before {
+    position: absolute;
+    top: 6px;
+    left: 0;
+    width: 14px;
+    height: 12px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23f00' d='M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z'/%3E%3C/svg%3E") center / contain no-repeat;
+    content: "";
+}
+
+.ov-chat {
+    bottom: 24px;
+    left: 24px;
+    width: 432px;
+    height: 400px;
+}
+
+.ov-chat-list {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+}
+
+.ov-msg {
+    display: flex;
+    gap: 8px;
+}
+
+.ov-msg-face {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    background: #222;
+    object-fit: cover;
+}
+
+.ov-msg-body {
+    min-width: 0;
+}
+
+.ov-msg-name {
+    color: #fff;
+}
+
+.ov-msg-text {
+    color: #cfcfcf;
+    overflow-wrap: anywhere;
+}
+
+.ov-chat-input {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 8px;
+    padding: 8px;
+    border: 2px solid #fff;
+    background: #000;
+    color: #fff;
+    font: inherit;
+    outline: none;
+}
+
 /* ---- The editor ---- */
+
+.dc-modal:has(.ph-editor) {
+    width: min(880px, calc(100vw - 32px));
+}
+
+.dc-modal:has(.ph-editor) .dc-modal-title {
+    font-size: 16px;
+    line-height: 16px;
+}
 
 .ph-editor {
     display: grid;
-    grid-template-columns: 300px 1fr;
+    grid-template-columns: 128px 288px 1fr;
     gap: 16px;
+    height: min(560px, calc(100vh - 160px));
     font-family: "Deltacord Determination", "Determination Mono", monospace;
     font-size: 16px;
     line-height: 16px;
@@ -369,22 +590,32 @@
 .ph-editor .dc-button,
 .ph-editor .dc-select,
 .ph-editor .dc-input {
+    font-family: inherit;
     font-size: 16px;
+    line-height: 16px;
+}
+
+.ph-editor .dc-select,
+.ph-editor .dc-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
 }
 
 .ph-tabs {
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-bottom: 12px;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .ph-tab {
-    padding: 6px 8px;
-    border: 2px solid #555;
-    background: #000;
-    color: #aaa;
+    position: relative;
+    padding: 6px 0 6px 22px;
+    border: 0;
+    background: none;
+    color: #8a8a8a;
     font: inherit;
+    text-align: left;
     cursor: pointer;
 }
 
@@ -393,17 +624,26 @@
 }
 
 .ph-tab-on {
-    border-color: #fff;
     color: #ff0;
+}
+
+.ph-tab-on::before {
+    position: absolute;
+    top: 8px;
+    left: 0;
+    width: 14px;
+    height: 12px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23f00' d='M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z'/%3E%3C/svg%3E") center / contain no-repeat;
+    content: "";
 }
 
 .ph-controls {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    max-height: 560px;
-    overflow: auto;
-    padding-right: 4px;
+    gap: 14px;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 6px;
 }
 
 .ph-row {
@@ -429,12 +669,13 @@
 
 .ph-row input[type="range"] {
     width: 100%;
-    accent-color: var(--deltacord-accent, #b48cff);
+    margin: 0;
+    accent-color: #ff0;
 }
 
 .ph-row input[type="color"] {
-    width: 48px;
-    height: 32px;
+    width: 32px;
+    height: 24px;
     padding: 0;
     border: 2px solid #fff;
     background: #000;
@@ -442,13 +683,22 @@
 }
 
 .ph-row input[type="checkbox"] {
+    flex-shrink: 0;
     width: 16px;
     height: 16px;
-    accent-color: var(--deltacord-accent, #b48cff);
+    margin: 0;
+    accent-color: #ff0;
 }
 
 .ph-hint {
-    color: #a0a0a0;
+    color: #6a6a6a;
+}
+
+.ph-section {
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 2px solid #2a2a2a;
+    color: #ff0;
 }
 
 .ph-swatches {
@@ -475,19 +725,30 @@
     flex-direction: column;
     gap: 8px;
     min-width: 0;
+    min-height: 0;
+}
+
+.ph-stage-bar {
+    display: flex;
+    gap: 8px;
+}
+
+.ph-stage-bar .dc-select {
+    flex: 1;
 }
 
 /* The preview: a pretend game screen, at real size, so what you see is what you get. */
 .ph-stage {
     position: relative;
-    font-family: "Deltacord Determination", "Determination Mono", monospace;
-    -webkit-font-smoothing: none;
-    height: 560px;
+    flex: 1;
+    min-height: 0;
     overflow: hidden;
     border: 2px solid #fff;
     background:
         linear-gradient(180deg, rgb(20 10 40 / 70%), rgb(0 0 0 / 30%)),
         repeating-linear-gradient(90deg, #1b2a3a 0 64px, #182433 64px 128px);
+    font-family: "Deltacord Determination", "Determination Mono", monospace;
+    -webkit-font-smoothing: none;
 }
 
 .ph-stage .dc-ov-say {
@@ -515,7 +776,7 @@
 .ph-textarea {
     box-sizing: border-box;
     width: 100%;
-    min-height: 96px;
+    min-height: 80px;
     padding: 8px;
     border: 2px solid #fff;
     background: #000;
