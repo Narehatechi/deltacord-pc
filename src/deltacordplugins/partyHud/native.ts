@@ -113,6 +113,34 @@ export function drawOverlay(_e: IpcMainInvokeEvent, state: unknown) {
     return picked;
 }
 
+let streamBusy = false;
+
+/** A frame of the stream you're watching (or a hint, or "off"), for the overlay's stream corner. */
+export function streamFrame(_e: IpcMainInvokeEvent, message: unknown) {
+    if (!alive() || !ready) return;
+    const m = (message ?? {}) as { type?: string; data?: Uint8Array; };
+    if (m.type === "frame") {
+        // Frames are dropped, never queued, while the overlay is still drawing the last one.
+        if (streamBusy || !(m.data instanceof Uint8Array) || m.data.length > 4 * 1024 * 1024) return;
+        streamBusy = true;
+        const code = `window.dcStream && window.dcStream(${JSON.stringify({ ...m, data: Buffer.from(m.data).toString("base64") })})`;
+        void ready.then(() => alive() && win!.webContents.executeJavaScript(code)).catch(() => { }).finally(() => {
+            streamBusy = false;
+        });
+        return;
+    }
+    run(`window.dcStream && window.dcStream(${JSON.stringify(m)})`);
+}
+
+/** Keeps Discord's window drawing (videos included) while it's behind a game. */
+export function keepDiscordAwake(e: IpcMainInvokeEvent, on: unknown) {
+    try {
+        e.sender.setBackgroundThrottling(!on);
+    } catch {
+        // An old Electron.
+    }
+}
+
 /** A message popping up in the overlay. */
 export function notifyOverlay(_e: IpcMainInvokeEvent, note: unknown) {
     run(`window.dcNotify && window.dcNotify(${JSON.stringify(note)})`);

@@ -31,13 +31,15 @@ import { callChannel, members, nameOf } from "./hud";
 import { getLook } from "./look";
 import { overlayPage } from "./overlayPage";
 import { settings } from "./settings";
+import { streamPage } from "./streamPage";
+import { nextStream, startStreamView, stopStreamView, streamMenuState, toggleStream } from "./streamView";
 
 const Native = VencordNative.pluginHelpers.PartyHUD as PluginNative<typeof import("./native")>;
 const StatusSetting = getUserSettingLazy<string>("status", "status");
 
 // ---- The overlay page ----
 
-const setupScript = () => `(() => { const E = (${partyEngine.toString()})(); (${overlayPage.toString()})(E, ${JSON.stringify(css)}, ${JSON.stringify(fontBase64)}); })();`;
+const setupScript = () => `(() => { const E = (${partyEngine.toString()})(); (${overlayPage.toString()})(E, ${JSON.stringify(css)}, ${JSON.stringify(fontBase64)}); (${streamPage.toString()})(); })();`;
 
 // ---- Turning Discord's own overlay off, and back on ----
 
@@ -142,7 +144,8 @@ function callState() {
         channelName: channelId ? (ChannelStore.getChannel(channelId)?.name || "Call") : "",
         muted: MediaEngineStore.isSelfMute(),
         deaf: MediaEngineStore.isSelfDeaf(),
-        jukebox: juke ? { playing: juke.playing && !juke.paused } : undefined
+        jukebox: juke ? { playing: juke.playing && !juke.paused } : undefined,
+        streams: streamMenuState()
     };
 }
 
@@ -163,6 +166,8 @@ function carryOut(action: { type?: string; text?: string; }) {
             case "next":
                 if (isPluginEnabled("Jukebox")) void jukebox.next();
                 return;
+            case "stream": return toggleStream();
+            case "nextStream": return nextStream();
             case "send": {
                 // Only ever to your own call's chat, whatever the page says.
                 const channelId = callChannel();
@@ -250,6 +255,7 @@ export function startOwnOverlay() {
     last = "";
     fetchedFor = "";
     timer = setInterval(() => void feed(), 80);
+    startStreamView();
     FluxDispatcher.subscribe("MESSAGE_CREATE", onMessage as any);
     void takeOverDiscordOverlay();
 }
@@ -257,6 +263,7 @@ export function startOwnOverlay() {
 export function stopOwnOverlay() {
     clearInterval(timer);
     timer = undefined;
+    stopStreamView();
     FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessage as any);
     void Native?.closeOverlay().catch(() => { });
     void giveBackDiscordOverlay();

@@ -112,6 +112,10 @@ ${styles}`;
             list.push({ id: "jukebox", label: c.jukebox.playing ? "PAUSE MUSIC" : "PLAY MUSIC" });
             list.push({ id: "next", label: "NEXT SONG" });
         }
+        if (c.streams) {
+            list.push({ id: "stream", label: c.streams.showing ? "HIDE STREAM" : "SHOW STREAM" });
+            if (c.streams.count > 1) list.push({ id: "nextStream", label: "SWITCH STREAM" });
+        }
         list.push({ id: "chat", label: "CHAT" }, { id: "disconnect", label: "LEAVE CALL" });
         return list;
     };

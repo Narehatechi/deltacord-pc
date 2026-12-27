@@ -74,7 +74,7 @@ function toggle(label: string, key: Key) {
     return row(label, input, true);
 }
 
-function settingToggle(label: string, key: "hud" | "lines" | "inDiscord" | "overDiscord" | "replaceDiscordOverlay" | "overlayNotifications") {
+function settingToggle(label: string, key: "hud" | "lines" | "inDiscord" | "overDiscord" | "replaceDiscordOverlay" | "overlayNotifications" | "streamView") {
     const input = h("input", { type: "checkbox", checked: settings.store[key] });
     input.addEventListener("change", () => {
         settings.store[key] = input.checked;
@@ -281,7 +281,7 @@ function coloursTab(redraw: () => void) {
     ];
 }
 
-function settingChoice(label: string, key: "overlay" | "overlayScreen", options: { label: string; value: string; }[]) {
+function settingChoice(label: string, key: "overlay" | "overlayScreen" | "streamSize", options: { label: string; value: string; }[]) {
     return row(label, select(settings.store[key], options, v => {
         settings.store[key] = v;
     }));
@@ -299,6 +299,13 @@ function overlayTab() {
             { label: "Discord's in-game overlay", value: "discord" }
         ]),
         settingToggle("Switch Discord's overlay off while Deltacord's is on (turn off to keep Discord's cameras)", "replaceDiscordOverlay"),
+        settingToggle("Show the stream you're watching in the bottom-right corner", "streamView"),
+        h("span", { class: "ph-hint" }, "Press Watch on a stream (or camera) in Discord, then go to your game: it keeps playing in the corner. HIDE STREAM and SWITCH STREAM are in the call menu."),
+        settingChoice("Stream size", "streamSize", [
+            { label: "Small (320px)", value: "small" },
+            { label: "Medium (480px)", value: "medium" },
+            { label: "Large (640px)", value: "large" }
+        ]),
         settingToggle("Messages pop up over games", "overlayNotifications"),
         h("span", { class: "ph-hint" }, "DMs and mentions, and always your call's chat, even on Do Not Disturb."),
         h("div", { class: "ph-row" }, row("Call menu key", hotkey), h("span", { class: "ph-hint" }, "Opens mute, deafen, the Jukebox, chat and leave over the game. Like Shift+` or Ctrl+Shift+M.")),
