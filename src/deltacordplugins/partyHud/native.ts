@@ -116,6 +116,70 @@ export function drawOverlay(_e: IpcMainInvokeEvent, state: unknown) {
     return picked;
 }
 
+// ---- Hiding Discord's own overlay ----
+// Discord's newer overlay is a see-through window of Discord's own (its page is /overlay). Switching
+// the setting off doesn't always close it, so while Deltacord's overlay replaces it, that window is
+// made invisible and click-through here, and put back after.
+let hideDiscord = false;
+let hideWatch: ReturnType<typeof setInterval> | undefined;
+const hidden = new Set<BrowserWindow>();
+
+function discordOverlayWindows() {
+    return BrowserWindow.getAllWindows().filter(b => {
+        if (b === win || b.isDestroyed()) return false;
+        try {
+            return /\/overlay(\b|\/|\?|$)/.test(new URL(b.webContents.getURL()).pathname);
+        } catch {
+            return false;
+        }
+    });
+}
+
+function hideTick() {
+    for (const b of discordOverlayWindows()) {
+        if (hideDiscord) {
+            if (b.getOpacity() !== 0) b.setOpacity(0);
+            b.setIgnoreMouseEvents(true);
+            hidden.add(b);
+        }
+    }
+    if (!hideDiscord) {
+        for (const b of hidden) {
+            if (b.isDestroyed()) continue;
+            b.setOpacity(1);
+            b.setIgnoreMouseEvents(false);
+        }
+        hidden.clear();
+        clearInterval(hideWatch);
+        hideWatch = undefined;
+    }
+}
+
+export function hideDiscordOverlay(_e: IpcMainInvokeEvent, on: unknown) {
+    hideDiscord = !!on;
+    if (hideDiscord && !hideWatch) hideWatch = setInterval(hideTick, 500);
+    hideTick();
+}
+
+/** Writes what was found about Discord's overlay to a file in Deltacord's folder, to fix it if it's still showing. */
+export function writeOverlayCheck(_e: IpcMainInvokeEvent, report: unknown) {
+    try {
+        const windows = BrowserWindow.getAllWindows().map(b => {
+            let path = "?";
+            try {
+                const u = new URL(b.webContents.getURL());
+                path = u.protocol === "data:" ? "data: (Deltacord's overlay)" : u.host + u.pathname;
+            } catch {
+                // No page.
+            }
+            return `  ${path}  visible=${b.isVisible()} opacity=${b.getOpacity()}${b === win ? " (Deltacord's)" : ""}`;
+        });
+        writeFileSync(join(DATA_DIR, "partyhud-overlay-check.txt"), `${new Date().toISOString()}\n\n${String(report)}\n\nWindows:\n${windows.join("\n")}\n`);
+    } catch {
+        // Best-effort.
+    }
+}
+
 const streamBusy = new Set<string>();
 
 /** A frame of the stream you're watching (or a hint, or "off"), for the overlay's stream corner. */
