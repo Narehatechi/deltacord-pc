@@ -17,6 +17,12 @@
 */
 
 export function relaunch() {
+    // Deltacord's SmoothUpdates remembers your call here, to put you back in it after the restart.
+    try {
+        (window as any).__dcBeforeRelaunch?.();
+    } catch {
+        // Restarting matters more.
+    }
     if (IS_DISCORD_DESKTOP)
         window.DiscordNative.app.relaunch();
     else if (IS_VESKTOP || IS_EQUIBOP)
