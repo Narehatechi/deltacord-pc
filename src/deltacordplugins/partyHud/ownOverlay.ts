@@ -64,7 +64,8 @@ ${styles}`;
     const w = window as unknown as Record<string, unknown>;
     w.dcParty = (next: any) => {
         state = next;
-        party.box.style.display = state.list.length ? "" : "none";
+        // Fades out when the call ends instead of vanishing.
+        party.box.classList.toggle("dc-party-hidden", !state.list.length);
         if (state.list.length) E.render(party, state.list, state.look, area(), state.me);
         if (panel === "menu") drawMenu();
         if (panel === "chat") drawChat();
@@ -111,8 +112,11 @@ ${styles}`;
         notes.append(box);
         while (notes.children.length > 4) notes.firstElementChild?.remove();
         setTimeout(() => {
-            box.classList.add("dc-ov-out");
-            setTimeout(() => box.remove(), 250);
+            // Its height is fixed first, so it can shrink smoothly while the ones below move up.
+            box.style.height = `${box.offsetHeight}px`;
+            void box.offsetHeight;
+            box.classList.add("ov-note-leave");
+            setTimeout(() => box.remove(), 260);
         }, 6500);
     };
 
@@ -133,21 +137,35 @@ ${styles}`;
         list.push({ id: "chat", label: "CHAT" }, { id: "disconnect", label: "LEAVE CALL" });
         return list;
     };
+    const soul = el("div", "ov-soul");
+    let built = "";
     function drawMenu() {
         const list = confirming ? [{ id: "yes", label: "YES" }, { id: "no", label: "NO" }] : items();
         pick = Math.max(0, Math.min(pick, list.length - 1));
-        const head = el("div", "ov-panel-head", confirming ? "* Leave the call?" : `* ${state.call?.channelName || "Call"}`);
-        const rows = list.map((it, i) => {
-            const row = el("div", `ov-item${i === pick ? " ov-item-on" : ""}`, it.label);
-            row.addEventListener("mouseenter", () => { pick = i; drawMenu(); });
-            row.addEventListener("click", () => choose(it.id));
-            return row;
-        });
-        const hint = el("div", "ov-hint", "↑↓ pick · Enter choose · Esc close");
-        menu.replaceChildren(head, ...rows, hint);
-        // In the middle of the screen, on whole pixels.
-        menu.style.left = `${Math.round((window.innerWidth - menu.offsetWidth) / 2)}px`;
-        menu.style.top = `${Math.round((window.innerHeight - menu.offsetHeight) / 2)}px`;
+        const key = (confirming ? "?" : "") + list.map(it => it.label).join("|") + (state.call?.channelName ?? "");
+        // Built again only when the choices change; moving the pick just glides the SOUL.
+        if (key !== built) {
+            built = key;
+            const head = el("div", "ov-panel-head", confirming ? "* Leave the call?" : `* ${state.call?.channelName || "Call"}`);
+            const rows = list.map((it, i) => {
+                const row = el("div", "ov-item", it.label);
+                row.addEventListener("mouseenter", () => {
+                    pick = i;
+                    drawMenu();
+                });
+                row.addEventListener("click", () => choose(it.id));
+                return row;
+            });
+            const hint = el("div", "ov-hint", "↑↓ pick · Enter choose · Esc close");
+            menu.replaceChildren(head, ...rows, hint, soul);
+            // In the middle of the screen, on whole pixels.
+            menu.style.left = `${Math.round((window.innerWidth - menu.offsetWidth) / 2)}px`;
+            menu.style.top = `${Math.round((window.innerHeight - menu.offsetHeight) / 2)}px`;
+        }
+        const rows = [...menu.querySelectorAll<HTMLElement>(".ov-item")];
+        rows.forEach((row, i) => row.classList.toggle("ov-item-on", i === pick));
+        const on = rows[pick];
+        if (on) soul.style.top = `${on.offsetTop + Math.round((on.offsetHeight - 12) / 2)}px`;
     }
     function choose(id: string) {
         if (id === "disconnect") {
@@ -178,9 +196,12 @@ ${styles}`;
         chatHead.textContent = `* ${c.name || "Chat"}`;
         const ids = c.messages.map((m: any) => m.id).join(",");
         if (ids === shownIds) return;
+        const before = new Set(shownIds.split(","));
+        const first = !shownIds;
         shownIds = ids;
         chatList.replaceChildren(...c.messages.map((m: any) => {
-            const row = el("div", "ov-msg");
+            // New messages rise in; the ones already there stay still.
+            const row = el("div", `ov-msg${!first && !before.has(m.id) ? " ov-msg-new" : ""}`);
             const face = el("img", "ov-msg-face") as HTMLImageElement;
             if (m.avatar) face.src = m.avatar;
             const name = el("span", "ov-msg-name", m.author);
@@ -198,26 +219,41 @@ ${styles}`;
         }
     });
 
+    /** Panels close with a short fade instead of vanishing. */
+    function closeEl(n: HTMLElement) {
+        if (!n.isConnected) return;
+        n.classList.add("ov-closing");
+        setTimeout(() => {
+            if (n.classList.contains("ov-closing")) n.remove();
+        }, 150);
+    }
+    function show(n: HTMLElement) {
+        n.classList.remove("ov-closing");
+        // Taken out and put back, so it eases in again.
+        n.remove();
+        layer.append(n);
+    }
+
     function openPanel(which: "menu" | "chat") {
-        menu.remove();
-        chat.remove();
+        closeEl(which === "menu" ? chat : menu);
         panel = which;
         confirming = false;
         if (which === "menu") {
             pick = 0;
-            layer.append(menu);
+            built = "";
+            show(menu);
             drawMenu();
         } else {
             shownIds = "";
-            layer.append(chat);
+            show(chat);
             drawChat();
             setTimeout(() => input.focus(), 30);
         }
     }
     w.dcOpenPanel = openPanel;
     w.dcClosePanels = () => {
-        menu.remove();
-        chat.remove();
+        closeEl(menu);
+        closeEl(chat);
         panel = "";
     };
 

@@ -113,9 +113,25 @@ export function partyEngine() {
         const now = Date.now();
         const people = sorted(list, look, party, me).slice(0, look.maxShown);
         const keep = new Set(people.map(m => m.id));
-        for (const el of [...box.querySelectorAll<HTMLElement>(".dc-party-member")]) if (!keep.has(el.dataset.id ?? "")) el.remove();
+        // People who left slide out first, then go.
+        for (const el of [...box.querySelectorAll<HTMLElement>(".dc-party-member")]) {
+            if (keep.has(el.dataset.id ?? "")) {
+                el.classList.remove("dc-party-leaving");
+                continue;
+            }
+            if (el.classList.contains("dc-party-leaving")) continue;
+            el.classList.add("dc-party-leaving");
+            setTimeout(() => {
+                if (el.classList.contains("dc-party-leaving")) el.remove();
+            }, 260);
+        }
+        // The next panel that's staying (moving a panel restarts its animation, so only real changes move one).
+        const live = (n: Element | null) => {
+            while (n && (n.classList.contains("dc-party-leaving") || n.classList.contains("dc-party-more"))) n = n.nextElementSibling;
+            return n;
+        };
 
-        let before: Element | null = box.firstElementChild;
+        let before: Element | null = live(box.firstElementChild);
         for (const m of people) {
             let el = box.querySelector<HTMLElement>(`.dc-party-member[data-id="${m.id}"]`);
             if (!el) {
@@ -123,7 +139,7 @@ export function partyEngine() {
                 el.dataset.id = m.id;
             }
             if (el !== before) box.insertBefore(el, before);
-            before = el.nextElementSibling;
+            before = live(el.nextElementSibling);
 
             const color = colorFor(party, look, m);
             const nameColor = look.nameColor === "white" ? "#ffffff" : look.nameColor === "role" && m.roleColor ? m.roleColor : color;

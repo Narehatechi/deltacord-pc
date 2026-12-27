@@ -172,7 +172,7 @@
     font-size: var(--say-size);
     line-height: var(--say-size);
     white-space: pre-wrap;
-    animation: dc-ov-in 150ms steps(3) both;
+    animation: dc-ov-in 260ms var(--dc-ease) both;
 }
 
 .dc-ov-rest {
@@ -180,18 +180,82 @@
 }
 
 .dc-ov-out {
-    animation: dc-ov-out 250ms steps(4) both;
+    animation: dc-ov-out 220ms ease-in both;
+}
+
+/* Smooth, like Discord's own overlay: things ease in and out. The "translate" property is used for the
+   motion, so it never fights the "transform: scale()" that sets the size. */
+:root {
+    --dc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @keyframes dc-ov-in {
     from {
         opacity: 0;
+        translate: 0 -12px;
     }
 }
 
 @keyframes dc-ov-out {
     to {
         opacity: 0;
+        translate: 0 -12px;
+    }
+}
+
+@keyframes dc-party-in {
+    from {
+        opacity: 0;
+        translate: -16px 0;
+    }
+}
+
+@keyframes dc-party-in-right {
+    from {
+        opacity: 0;
+        translate: 16px 0;
+    }
+}
+
+@keyframes dc-party-out {
+    to {
+        opacity: 0;
+        translate: -16px 0;
+    }
+}
+
+@keyframes dc-party-out-right {
+    to {
+        opacity: 0;
+        translate: 16px 0;
+    }
+}
+
+@keyframes dc-note-in {
+    from {
+        opacity: 0;
+        translate: 40px 0;
+    }
+}
+
+@keyframes dc-pop-in {
+    from {
+        opacity: 0;
+        scale: 0.94;
+    }
+}
+
+@keyframes dc-pop-out {
+    to {
+        opacity: 0;
+        scale: 0.96;
+    }
+}
+
+@keyframes dc-rise-in {
+    from {
+        opacity: 0;
+        translate: 0 8px;
     }
 }
 
@@ -227,11 +291,11 @@
 
 .dc-party[data-talk="lift"] .dc-party-speaking,
 .dc-party[data-talk="both"] .dc-party-speaking {
-    transform: translateY(calc(var(--p-lift) * -1));
+    translate: 0 calc(var(--p-lift) * -1);
 }
 
 .dc-party[data-dir="column"] .dc-party-speaking {
-    transform: none;
+    translate: none;
 }
 
 .dc-party[data-talk="glow"] .dc-party-speaking,
@@ -394,8 +458,7 @@
 }
 
 .dc-party[data-row="inline"] .dc-party-speaking .dc-party-avatar {
-    outline: 2px solid var(--dc-party-color);
-    outline-offset: 0;
+    outline-color: var(--dc-party-color);
 }
 
 /* Blocks, like ▮▮▮▮▯▯: the bar is cut into 6px pieces with 2px between. */
@@ -403,8 +466,54 @@
     mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
 }
 
+.dc-party {
+    transition: opacity 300ms ease;
+}
+
+.dc-party-hidden {
+    opacity: 0;
+}
+
 .dc-party-member {
-    transition: opacity 300ms steps(4);
+    animation: dc-party-in 320ms var(--dc-ease) both;
+    transition:
+        opacity 450ms ease,
+        translate 200ms var(--dc-ease),
+        border-color 200ms ease,
+        background-color 200ms ease;
+}
+
+.dc-party[data-place$="right"] .dc-party-member {
+    animation-name: dc-party-in-right;
+}
+
+.dc-party-leaving {
+    animation: dc-party-out 240ms ease-in forwards;
+}
+
+.dc-party[data-place$="right"] .dc-party-leaving {
+    animation-name: dc-party-out-right;
+}
+
+.dc-party-fill {
+    transition: width 140ms linear;
+}
+
+.dc-party-name {
+    transition:
+        filter 200ms ease,
+        color 200ms ease;
+}
+
+.dc-party-avatar {
+    transition:
+        outline-color 200ms ease,
+        border-color 200ms ease,
+        filter 300ms ease;
+}
+
+.dc-party[data-row="inline"] .dc-party-avatar {
+    outline: 2px solid transparent;
 }
 
 /* ---- Deltacord's own overlay: messages, the call menu, the chat ---- */
@@ -428,7 +537,25 @@
     color: #fff;
     font-size: 16px;
     line-height: 16px;
-    animation: dc-ov-in 150ms steps(3) both;
+    animation: dc-note-in 320ms var(--dc-ease) both;
+    transition:
+        height 240ms var(--dc-ease),
+        padding 240ms var(--dc-ease),
+        margin 240ms var(--dc-ease),
+        opacity 200ms ease,
+        translate 240ms ease-in;
+}
+
+/* Leaving: slides off to the right while the ones below move up into its place. */
+.ov-note-leave {
+    height: 0 !important;
+    margin-bottom: -8px;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-width: 0;
+    opacity: 0;
+    translate: 40px 0;
+    overflow: hidden;
 }
 
 .ov-note-face {
@@ -475,6 +602,12 @@
     font-size: 16px;
     line-height: 16px;
     pointer-events: auto;
+    animation: dc-pop-in 200ms var(--dc-ease) both;
+}
+
+.ov-closing {
+    animation: dc-pop-out 150ms ease-in forwards;
+    pointer-events: none;
 }
 
 .ov-panel-head {
@@ -491,21 +624,27 @@
     width: 272px;
 }
 
+.ov-menu {
+    position: absolute;
+}
+
 .ov-item {
     position: relative;
     padding: 4px 0 4px 24px;
     cursor: pointer;
+    transition: color 150ms ease;
 }
 
 .ov-item-on {
     color: #ff0;
 }
 
-/* The SOUL, by the picked one. */
-.ov-item-on::before {
+/* The SOUL glides to the picked one. */
+.ov-soul {
     position: absolute;
-    top: 6px;
-    left: 0;
+    left: 16px;
+    transition: top 160ms var(--dc-ease);
+    pointer-events: none;
     width: 14px;
     height: 12px;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23f00' d='M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z'/%3E%3C/svg%3E")
@@ -531,6 +670,10 @@
 .ov-msg {
     display: flex;
     gap: 8px;
+}
+
+.ov-msg-new {
+    animation: dc-rise-in 260ms var(--dc-ease) both;
 }
 
 .ov-msg-face {
