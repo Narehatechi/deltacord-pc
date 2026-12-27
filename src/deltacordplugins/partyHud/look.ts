@@ -161,16 +161,3 @@ export function useLookCode(code: string) {
     setLook(known as Partial<Look>);
 }
 
-/** A colour and how see-through it is (0 to 100), as CSS. */
-export function withOpacity(hex: string, opacity: number) {
-    const m = /^#?([0-9a-f]{6})$/i.exec(hex);
-    if (!m) return hex;
-    const n = parseInt(m[1], 16);
-    return `rgb(${n >> 16} ${(n >> 8) & 255} ${n & 255} / ${Math.max(0, Math.min(100, opacity))}%)`;
-}
-
-/** How fast the bar drains each frame. */
-export const DRAIN = { slow: 0.94, normal: 0.88, fast: 0.75 };
-
-/** Milliseconds per letter in the join/leave lines. */
-export const SPEED = { slow: 55, normal: 28, fast: 12, instant: 0 };

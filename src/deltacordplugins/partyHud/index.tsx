@@ -19,22 +19,32 @@ import { openEditor } from "./editor";
 import { callChannel, members, nameOf, startHud, stopHud } from "./hud";
 import { getLook } from "./look";
 import { isOverlay, removeLayer, say } from "./overlay";
+import { ownOverlayWanted, sayOwnOverlay, startOwnOverlay, stopOwnOverlay } from "./ownOverlay";
 import { settings } from "./settings";
 import style from "./style.css?managed";
 
-/** Whether this window shows the party: always over games, in Discord's window only if asked. */
-const here = () => isOverlay() || settings.store.inDiscord;
+/** Whether this page shows the party itself: Discord's overlay (if that's the one picked), or Discord's window if asked. */
+const here = () => isOverlay() ? settings.store.overlay === "discord" : settings.store.inDiscord;
 
 let running = false;
+let ownRunning = false;
 let watcher: ReturnType<typeof setInterval> | undefined;
 
 /** Starts or stops the HUD to match the settings (checked every second, so changes apply right away). */
 function refresh() {
     const want = settings.store.hud && here();
-    if (want === running) return;
-    running = want;
-    if (want) startHud();
-    else stopHud();
+    if (want !== running) {
+        running = want;
+        if (want) startHud();
+        else stopHud();
+    }
+    // Deltacord's own overlay window is run from Discord's main window only.
+    const own = !isOverlay() && ownOverlayWanted();
+    if (own !== ownRunning) {
+        ownRunning = own;
+        if (own) startOwnOverlay();
+        else stopOwnOverlay();
+    }
 }
 
 // Who was in the call last time we looked, so joins and leaves can be told apart.
@@ -44,10 +54,16 @@ let lastPeople = new Set<string>();
 function checkParty() {
     const channelId = callChannel();
     const people = new Set(members().map(m => m.id));
-    if (channelId && channelId === lastChannel && settings.store.lines && here()) {
+    if (channelId && channelId === lastChannel && settings.store.lines) {
         const look = getLook();
-        for (const id of people) if (!lastPeople.has(id)) say(look.joinText.replaceAll("{name}", nameOf(id)));
-        for (const id of lastPeople) if (!people.has(id)) say(look.leaveText.replaceAll("{name}", nameOf(id)));
+        const lines = [
+            ...[...people].filter(id => !lastPeople.has(id)).map(id => look.joinText.replaceAll("{name}", nameOf(id))),
+            ...[...lastPeople].filter(id => !people.has(id)).map(id => look.leaveText.replaceAll("{name}", nameOf(id)))
+        ];
+        for (const line of lines) {
+            if (here()) say(line);
+            if (ownRunning) sayOwnOverlay(line);
+        }
     }
     lastChannel = channelId;
     lastPeople = people;
@@ -96,7 +112,7 @@ export default definePlugin({
                 sendBotMessage(ctx.channel.id, {
                     content: settings.store.inDiscord
                         ? "* The party HUD shows in this window now. Join a call to see it. /partyhud again to hide it, /partyhud-edit to change how it looks."
-                        : "* The party HUD only shows over games now."
+                        : "* The party HUD only shows over games now (in Deltacord's own overlay, unless you picked Discord's in /partyhud-edit)."
                 });
             }
         }
@@ -111,7 +127,9 @@ export default definePlugin({
     stop() {
         clearInterval(watcher);
         running = false;
+        ownRunning = false;
         stopHud();
+        stopOwnOverlay();
         removeLayer();
     }
 });

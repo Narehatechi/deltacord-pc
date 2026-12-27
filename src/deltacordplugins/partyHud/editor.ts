@@ -72,7 +72,7 @@ function toggle(label: string, key: Key) {
     return row(label, input, true);
 }
 
-function settingToggle(label: string, key: "hud" | "lines" | "inDiscord") {
+function settingToggle(label: string, key: "hud" | "lines" | "inDiscord" | "overDiscord") {
     const input = h("input", { type: "checkbox", checked: settings.store[key] });
     input.addEventListener("change", () => {
         settings.store[key] = input.checked;
@@ -130,8 +130,14 @@ function placeTab(redraw: () => void) {
     });
     showDot();
 
+    const overlay = row("Over games, shown by", select(settings.store.overlay, [
+        { label: "Deltacord's own overlay (any game)", value: "deltacord" },
+        { label: "Discord's in-game overlay", value: "discord" }
+    ], v => { settings.store.overlay = v; }));
     return [
         settingToggle("Show the party", "hud"),
+        overlay,
+        settingToggle("Keep it over Discord too", "overDiscord"),
         settingToggle("Also in Discord's own window", "inDiscord"),
         choice("Where", "place", [
             { label: "Bottom middle", value: "bottom" },
@@ -325,7 +331,7 @@ export function openEditor(tab: Tab = "place") {
     const start = Date.now();
     const draw = () => {
         const list = useCall ? members() : exampleParty(Date.now() - start);
-        render(party, list.length ? list : exampleParty(Date.now() - start), look(), { width: stage.clientWidth, height: stage.clientHeight });
+        render(party, list.length ? list : exampleParty(Date.now() - start), look(), { width: stage.clientWidth, height: stage.clientHeight }, UserStore.getCurrentUser?.()?.id);
     };
     const timer = setInterval(draw, 70);
 

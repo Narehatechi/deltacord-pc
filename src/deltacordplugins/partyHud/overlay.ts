@@ -14,7 +14,11 @@
 export const isOverlay = () => (window as { __OVERLAY__?: boolean; }).__OVERLAY__ === true || location.pathname.startsWith("/overlay");
 
 import { addDeterminationFont } from "../deltacordTheme/font";
-import { getLook, Look, SPEED } from "./look";
+import { partyEngine } from "./draw";
+import { getLook } from "./look";
+
+const { lineBox, placeLine, typeInto, wait } = partyEngine();
+export { lineBox, placeLine, typeInto };
 
 let layer: HTMLDivElement | undefined;
 
@@ -43,50 +47,6 @@ export function say(text: string) {
     if (!showing) void next();
 }
 
-/** Draws one line box with the look, into [into] (the overlay, or the editor's preview). */
-export function lineBox(look: Look) {
-    const box = document.createElement("div");
-    box.className = "dc-ov-say";
-    box.style.setProperty("--say-size", `${look.lineSize}px`);
-    box.style.setProperty("--say-color", look.lineColor);
-    box.style.setProperty("--say-bg", look.lineBg);
-    box.style.setProperty("--say-border", look.lineBorder);
-    box.style.setProperty("--say-border-width", `${Math.max(2, look.lineSize / 8)}px`);
-    box.style.setProperty("--say-pad", `${look.lineSize / 2}px`);
-    return box;
-}
-
-/** Puts a line box at the top, middle or bottom, on whole pixels. */
-export function placeLine(box: HTMLElement, look: Look, area: { width: number; height: number; }) {
-    const w = box.offsetWidth;
-    const h = box.offsetHeight;
-    const top = look.linePlace === "center" ? (area.height - h) / 2 : look.linePlace === "bottom" ? area.height - h - area.height * 0.25 : 24;
-    box.style.left = `${Math.round((area.width - w) / 2)}px`;
-    box.style.top = `${Math.round(top)}px`;
-}
-
-/** Types [text] into [box]. */
-export async function typeInto(box: HTMLElement, text: string, look: Look, onFrame?: () => void) {
-    const shown = document.createElement("span");
-    const rest = document.createElement("span");
-    rest.className = "dc-ov-rest";
-    rest.textContent = text;
-    box.replaceChildren(shown, rest);
-    onFrame?.();
-    const chars = [...text];
-    const ms = SPEED[look.lineSpeed];
-    if (!ms) {
-        shown.textContent = text;
-        rest.textContent = "";
-        return;
-    }
-    for (let i = 1; i <= chars.length; i++) {
-        shown.textContent = chars.slice(0, i).join("");
-        rest.textContent = chars.slice(i).join("");
-        await wait(ms);
-    }
-}
-
 async function next() {
     const text = queue.shift();
     if (text === undefined) {
@@ -107,4 +67,3 @@ async function next() {
     void next();
 }
 
-export const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
