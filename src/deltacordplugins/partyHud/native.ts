@@ -11,7 +11,10 @@
  * or that block overlays. Discord's window tells it what to draw.
  */
 
+import { DATA_DIR } from "@main/utils/constants";
 import { BrowserWindow, globalShortcut, IpcMainInvokeEvent, screen } from "electron";
+import { writeFileSync } from "fs";
+import { join } from "path";
 
 let win: BrowserWindow | undefined;
 let ready: Promise<unknown> | undefined;

@@ -59,9 +59,38 @@ function setDiscordOverlay(enabled: boolean, legacyEnabled?: boolean) {
     FluxDispatcher.dispatch({ type: "OVERLAY_SET_ENABLED", enabled, legacyEnabled: legacyEnabled ?? false } as any);
 }
 
+/** Everything Discord has about its overlay, for partyhud-overlay-check.txt. */
+function overlayReport(stage: string) {
+    const lines = [`Stage: ${stage}`, `Replace Discord's overlay: ${settings.store.replaceDiscordOverlay}`];
+    try {
+        for (const s of (Flux.Store as any).getAll?.() ?? []) {
+            const name = s.getName?.() ?? s.constructor?.displayName ?? "";
+            if (!/overlay/i.test(name)) continue;
+            const proto = Object.getPrototypeOf(s);
+            const methods = Object.getOwnPropertyNames(proto).filter(k => k !== "constructor" && typeof proto[k] === "function");
+            const values = methods.filter(k => /^(is|get)/.test(k) && proto[k].length === 0).map(k => {
+                try {
+                    const v = s[k]();
+                    return `${k}=${typeof v === "object" ? JSON.stringify(v)?.slice(0, 80) : String(v)}`;
+                } catch {
+                    return `${k}=?`;
+                }
+            });
+            lines.push(`Store ${name}: ${values.join(", ")}`, `  methods: ${methods.join(", ")}`);
+        }
+    } catch (e) {
+        lines.push(`Couldn't list stores: ${e}`);
+    }
+    return lines.join("\n");
+}
+
 async function takeOverDiscordOverlay() {
     if (!settings.store.replaceDiscordOverlay) return;
+    // Its window, if it has one, is hidden whatever the setting does.
+    void Native?.hideDiscordOverlay(true).catch(() => { });
     const store = discordOverlayStore();
+    const before = overlayReport("before");
+    setTimeout(() => void Native?.writeOverlayCheck(`${before}\n\n${overlayReport("5 seconds after switching it off")}`).catch(() => { }), 5000);
     if (!store) return;
     try {
         const enabled = !!store.isEnabled();
@@ -76,6 +105,7 @@ async function takeOverDiscordOverlay() {
 
 /** Puts Discord's overlay back the way it was (also when Discord starts after Deltacord's was left on). */
 export async function giveBackDiscordOverlay() {
+    void Native?.hideDiscordOverlay(false).catch(() => { });
     const saved = await DataStore.get<{ enabled: boolean; legacyEnabled?: boolean; }>(RESTORE_KEY);
     if (!saved) return;
     try {
