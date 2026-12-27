@@ -972,3 +972,71 @@
     padding: 0 8px 8px;
     color: #c0c0c0;
 }
+
+/* Arranging the overlay (MOVE THINGS) */
+
+.ov-arranging {
+    background: rgb(0 0 0 / 35%);
+}
+
+.ov-arrange-frame {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px dashed #ff0;
+    cursor: move;
+    pointer-events: auto;
+    transition: border-color 0.12s var(--dc-ease, ease);
+}
+
+.ov-arrange-frame:hover,
+.ov-arrange-active {
+    border-style: solid;
+}
+
+.ov-arrange-label {
+    position: absolute;
+    top: -20px;
+    left: -2px;
+    padding: 2px 4px;
+    z-index: 4;
+    background: #ff0;
+    color: #000;
+    font-size: 16px;
+    line-height: 16px;
+    white-space: nowrap;
+}
+
+.ov-arrange-handle {
+    position: absolute;
+    right: -8px;
+    bottom: -8px;
+    width: 16px;
+    height: 16px;
+    z-index: 5;
+    background: #ff0;
+    cursor: nwse-resize;
+}
+
+.ov-arrange-bar {
+    width: auto;
+    z-index: 10;
+}
+
+.ov-arrange-buttons {
+    display: flex;
+    gap: 16px;
+    font-size: 32px;
+    line-height: 32px;
+}
+
+.ov-arrange-button {
+    cursor: pointer;
+}
+
+.ov-arrange-grip {
+    cursor: move;
+}
+
+.ov-arrange-button:hover {
+    color: #ff0;
+}

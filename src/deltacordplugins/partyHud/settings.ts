@@ -89,6 +89,12 @@ export const settings = definePluginSettings({
         description: "Also show them in Discord's own window, not only over games (/partyhud turns this on and off).",
         default: false
     },
+    overlayLayout: {
+        type: OptionType.STRING,
+        description: "Where things in Deltacord's overlay were dragged to (MOVE THINGS in the call menu).",
+        default: "",
+        hidden: true
+    },
     look: {
         type: OptionType.STRING,
         description: "How the party looks (change it in the PartyHUD editor).",

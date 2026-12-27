@@ -170,7 +170,7 @@ export function toggleOverlayPanel(_e: IpcMainInvokeEvent | undefined, panel: un
     if (!alive()) return;
     if (interactive) return setInteractive(false);
     setInteractive(true);
-    run(`window.dcOpenPanel && window.dcOpenPanel(${JSON.stringify(panel === "chat" ? "chat" : "menu")})`);
+    run(`window.dcOpenPanel && window.dcOpenPanel(${JSON.stringify(panel === "chat" || panel === "layout" ? panel : "menu")})`);
 }
 
 /** The key that opens the call menu over games (an Electron accelerator, like "Shift+`"). */

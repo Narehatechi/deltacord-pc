@@ -17,6 +17,7 @@ import { ChannelStore, UserStore, VoiceStateStore } from "@webpack/common";
 
 import { callChannel, nameOf } from "./hud";
 import { getLook } from "./look";
+import { overlayLayout } from "./ownOverlay";
 import { settings } from "./settings";
 
 const Native = VencordNative.pluginHelpers.PartyHUD as PluginNative<typeof import("./native")>;
@@ -128,8 +129,9 @@ function keepAwake(on: boolean) {
 }
 
 const corner = () => (getLook().place === "bottom-right" ? "bottom-left" : "bottom-right");
-const streamSize = () => SIZES[settings.store.streamSize as keyof typeof SIZES] ?? SIZES.medium;
-const cameraSize = () => CAMERA_SIZES[settings.store.streamSize as keyof typeof CAMERA_SIZES] ?? CAMERA_SIZES.medium;
+// As dragged in MOVE THINGS, or the size setting.
+const streamSize = () => overlayLayout().stream?.w ?? SIZES[settings.store.streamSize as keyof typeof SIZES] ?? SIZES.medium;
+const cameraSize = () => overlayLayout().cameras?.w ?? CAMERA_SIZES[settings.store.streamSize as keyof typeof CAMERA_SIZES] ?? CAMERA_SIZES.medium;
 
 function send(f: Found, kind: "stream" | "camera", size: number) {
     if (sending.has(f.id)) return;

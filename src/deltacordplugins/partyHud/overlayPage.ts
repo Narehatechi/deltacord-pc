@@ -34,15 +34,36 @@ ${styles}`;
     };
 
     let state: any = { list: [], call: {}, chat: { messages: [] } };
-    let panel: "menu" | "chat" | "" = "";
+    let panel: "menu" | "chat" | "layout" | "" = "";
 
     // The party
-    const w = window as unknown as Record<string, unknown>;
+    const w = window as unknown as Record<string, any>;
+    /** Where things were dragged to (see layoutPage), or nothing for the usual places. */
+    const L = () => (w.dcLayoutNow?.() ?? {}) as Record<string, any>;
+    let sample: any[] | undefined;
+    const px = (n: number) => `${Math.round(n)}px`;
+
+    function drawParty() {
+        const list = sample ?? state.list;
+        // Fades out when the call ends instead of vanishing.
+        party.box.classList.toggle("dc-party-hidden", !list.length);
+        if (!list.length || !state.look) return;
+        const l = L().party;
+        const look = l?.scale ? { ...state.look, scale: l.scale } : state.look;
+        E.render(party, list, look, area(), state.me);
+        if (l) {
+            const scale = look.scale || 1;
+            party.box.style.left = px(Math.max(0, Math.min(window.innerWidth - party.box.offsetWidth * scale, l.x)));
+            party.box.style.top = px(Math.max(0, Math.min(window.innerHeight - party.box.offsetHeight * scale, l.y)));
+        }
+    }
+    /** Party sizes Determination Mono is sharp at (16, 32 or 48px text). */
+    w.dcPartyScales = () => [16, 32, 48].map(s => s / (state.look?.textSize || 16)).filter(s => s >= 0.5 && s <= 4);
+
     w.dcParty = (next: any) => {
         state = next;
-        // Fades out when the call ends instead of vanishing.
-        party.box.classList.toggle("dc-party-hidden", !state.list.length);
-        if (state.list.length) E.render(party, state.list, state.look, area(), state.me);
+        w.dcSetLayout?.(state.layout);
+        drawParty();
         if (panel === "menu") drawMenu();
         if (panel === "chat") drawChat();
     };
@@ -59,13 +80,22 @@ ${styles}`;
         showing = true;
         const box = E.lineBox(line.look);
         layer.append(box);
-        await E.typeInto(box, line.text, line.look, () => E.placeLine(box, line.look, area()));
+        await E.typeInto(box, line.text, line.look, () => placeLine(box, line.look));
         await E.wait((line.look.lineTime * 1000) / (queue.length ? 2 : 1));
         box.classList.add("dc-ov-out");
         await E.wait(250);
         box.remove();
         void next();
     };
+    function placeLine(box: HTMLElement, look: Look) {
+        E.placeLine(box, look, area());
+        const l = L().line;
+        if (!l) return;
+        const scale = look.scale || 1;
+        const width = box.offsetWidth * scale;
+        box.style.left = px(Math.max(0, Math.min(window.innerWidth - width, l.cx - width / 2)));
+        box.style.top = px(Math.max(0, Math.min(window.innerHeight - box.offsetHeight * scale, l.y)));
+    }
     w.dcSay = (text: string, look: Look) => {
         queue.push({ text, look });
         if (!showing) void next();
@@ -117,7 +147,7 @@ ${styles}`;
             if (c.streams.count > 1) list.push({ id: "nextStream", label: "SWITCH STREAM" });
             if (c.streams.cameras) list.push({ id: "cameras", label: c.streams.camerasShowing ? "HIDE CAMERAS" : "SHOW CAMERAS" });
         }
-        list.push({ id: "chat", label: "CHAT" }, { id: "disconnect", label: "LEAVE CALL" });
+        list.push({ id: "chat", label: "CHAT" }, { id: "layout", label: "MOVE THINGS" }, { id: "disconnect", label: "LEAVE CALL" });
         return list;
     };
     const soul = el("div", "ov-soul");
@@ -144,6 +174,7 @@ ${styles}`;
             // In the middle of the screen, on whole pixels.
             menu.style.left = `${Math.round((window.innerWidth - menu.offsetWidth) / 2)}px`;
             menu.style.top = `${Math.round((window.innerHeight - menu.offsetHeight) / 2)}px`;
+            placeMenu();
         }
         const rows = [...menu.querySelectorAll<HTMLElement>(".ov-item")];
         rows.forEach((row, i) => row.classList.toggle("ov-item-on", i === pick));
@@ -161,6 +192,7 @@ ${styles}`;
             return drawMenu();
         }
         if (id === "chat") return openPanel("chat");
+        if (id === "layout") return openPanel("layout");
         send({ type: id === "yes" ? "disconnect" : id });
         if (id === "yes") return send({ type: "close" });
     }
@@ -217,7 +249,13 @@ ${styles}`;
         layer.append(n);
     }
 
-    function openPanel(which: "menu" | "chat") {
+    function openPanel(which: "menu" | "chat" | "layout") {
+        if (which === "layout") {
+            panel = "layout";
+            confirming = false;
+            return w.dcArrange?.(true);
+        }
+        if (panel === "layout") w.dcArrange?.(false);
         closeEl(which === "menu" ? chat : menu);
         panel = which;
         confirming = false;
@@ -235,12 +273,84 @@ ${styles}`;
     }
     w.dcOpenPanel = openPanel;
     w.dcClosePanels = () => {
+        // Leaving the overlay while arranging keeps what was arranged.
+        if (panel === "layout") w.dcArrange?.(false);
         closeEl(menu);
         closeEl(chat);
         panel = "";
     };
 
+    // ---- Where things go when they've been dragged ----
+    function placeMenu() {
+        const l = L().menu;
+        if (!l) return;
+        menu.style.left = px(Math.max(0, Math.min(window.innerWidth - menu.offsetWidth, l.x)));
+        menu.style.top = px(Math.max(0, Math.min(window.innerHeight - menu.offsetHeight, l.y)));
+    }
+    function placeBox(n: HTMLElement, l: any, sized: boolean) {
+        n.style.left = l ? px(l.x) : "";
+        n.style.top = l ? px(l.y) : "";
+        n.style.right = l ? "auto" : "";
+        n.style.bottom = l ? "auto" : "";
+        n.style.width = l?.w ? px(l.w) : "";
+        if (sized) n.style.height = l?.h ? px(l.h) : "";
+    }
+    w.dcApplyLayout = () => {
+        const l = L();
+        drawParty();
+        placeBox(notes, l.notes, false);
+        placeBox(chat, l.chat, true);
+        if (l.menu) placeMenu();
+        else if (menu.isConnected) {
+            menu.style.left = px((window.innerWidth - menu.offsetWidth) / 2);
+            menu.style.top = px((window.innerHeight - menu.offsetHeight) / 2);
+        }
+        if (lineSample) placeLine(lineSample, state.look);
+    };
+
+    // Stand-ins while arranging, for whatever isn't showing.
+    let lineSample: HTMLElement | undefined;
+    let noteSample: HTMLElement | undefined;
+    w.dcArrangeSamples = (on: boolean) => {
+        if (on) {
+            if (!state.list.length) {
+                const avatar = (n: number) => `https://cdn.discordapp.com/embed/avatars/${n}.png`;
+                sample = [
+                    { id: "s1", name: "You", avatar: avatar(0), color: "", muted: false, down: false, level: 0, speaking: false, joinedAt: 1 },
+                    { id: "s2", name: "Kris", avatar: avatar(1), color: "", muted: false, down: false, level: 0, speaking: false, joinedAt: 2 },
+                    { id: "s3", name: "Susie", avatar: avatar(2), color: "", muted: true, down: false, level: 0, speaking: false, joinedAt: 3 }
+                ];
+            }
+            if (state.look) {
+                lineSample = E.lineBox(state.look);
+                lineSample.textContent = "* Kris joins the party!";
+                layer.append(lineSample);
+                placeLine(lineSample, state.look);
+            }
+            noteSample = el("div", "ov-note");
+            const body = el("div", "ov-note-body");
+            body.append(el("div", "ov-note-head", "* Messages"), el("div", "ov-note-text", "DMs and pings pop up here."));
+            noteSample.append(el("div", "ov-note-face"), body);
+            notes.append(noteSample);
+            show(chat);
+            drawChat();
+            built = "";
+            show(menu);
+            drawMenu();
+        } else {
+            sample = undefined;
+            lineSample?.remove();
+            lineSample = undefined;
+            noteSample?.remove();
+            noteSample = undefined;
+            closeEl(menu);
+            closeEl(chat);
+        }
+        drawParty();
+    };
+
     document.addEventListener("keydown", e => {
+        if (panel === "layout") return;
         if (e.key === "Escape") {
             e.preventDefault();
             if (confirming) {

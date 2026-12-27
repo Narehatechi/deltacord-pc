@@ -18,7 +18,9 @@ import { join } from "path";
 
 import { partyEngine } from "../../src/deltacordplugins/partyHud/draw";
 import { DELTARUNE, Look, PRESETS, sharpSizes } from "../../src/deltacordplugins/partyHud/lookData";
+import { layoutPage } from "../../src/deltacordplugins/partyHud/layoutPage";
 import { overlayPage } from "../../src/deltacordplugins/partyHud/overlayPage";
+import { streamPage } from "../../src/deltacordplugins/partyHud/streamPage";
 import { heartPng } from "./heart";
 import { createLogger, Entry } from "./logger";
 import { createParty } from "./party";
@@ -120,7 +122,7 @@ const overlay = (() => {
 
     const styles = () => readFileSync(here("style.css"), "utf8");
     const font = () => readFileSync(here("DeterminationMono.ttf")).toString("base64");
-    const setup = () => `(() => { const E = (${partyEngine.toString()})(); (${overlayPage.toString()})(E, ${JSON.stringify(styles())}, ${JSON.stringify(font())}); })();`;
+    const setup = () => `(() => { const E = (${partyEngine.toString()})(); (${overlayPage.toString()})(E, ${JSON.stringify(styles())}, ${JSON.stringify(font())}); (${streamPage.toString()})(); (${layoutPage.toString()})(); })();`;
 
     function open() {
         if (alive()) return;
@@ -177,8 +179,13 @@ const overlay = (() => {
         void ready.then(() => alive() && win!.webContents.executeJavaScript(code).catch(() => { }));
     }
 
-    function act(action: { type?: string; text?: string; }) {
+    function act(action: { type?: string; text?: string; layout?: unknown; }) {
         switch (action?.type) {
+            case "layout": {
+                const json = JSON.stringify(action.layout ?? {});
+                if (json.length < 4000 && /^[{}[\]":,.\-\w ]*$/.test(json)) store.set({ layout: JSON.parse(json) });
+                return;
+            }
             case "close": return setInteractive(false);
             case "disconnect":
                 if (!party.leave()) log("Couldn't leave the call from here.");
@@ -190,7 +197,7 @@ const overlay = (() => {
     function feed() {
         if (!settings().hud) return;
         const list = party.members();
-        const s = { list, look: currentLook(), me: state.me?.id, call: party.call(), chat: party.chat() };
+        const s = { list, look: currentLook(), me: state.me?.id, call: party.call(), chat: party.chat(), layout: settings().layout ?? {} };
         const json = JSON.stringify(s);
         if (json === last) return;
         last = json;
@@ -225,7 +232,7 @@ const overlay = (() => {
         }
     }
 
-    function toggle(which: "menu" | "chat") {
+    function toggle(which: "menu" | "chat" | "layout") {
         open();
         if (interactive) return setInteractive(false);
         void ready?.then(() => {
@@ -468,6 +475,7 @@ ipcMain.handle("dc:do", async (_e, what: string, arg?: unknown) => {
         case "log": return makeLog(typeof arg === "string" ? arg : undefined);
         case "overlay": return overlay.preview();
         case "chat": return overlay.toggle("chat");
+        case "arrange": return overlay.toggle("layout");
         case "folder": return shell.openPath(data);
     }
     return undefined;

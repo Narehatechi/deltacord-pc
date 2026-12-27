@@ -31,6 +31,7 @@ import { callChannel, members, nameOf } from "./hud";
 import { getLook } from "./look";
 import { overlayPage } from "./overlayPage";
 import { settings } from "./settings";
+import { layoutPage } from "./layoutPage";
 import { streamPage } from "./streamPage";
 import { nextStream, startStreamView, stopStreamView, streamMenuState, toggleCameras, toggleStream } from "./streamView";
 
@@ -39,7 +40,7 @@ const StatusSetting = getUserSettingLazy<string>("status", "status");
 
 // ---- The overlay page ----
 
-const setupScript = () => `(() => { const E = (${partyEngine.toString()})(); (${overlayPage.toString()})(E, ${JSON.stringify(css)}, ${JSON.stringify(fontBase64)}); (${streamPage.toString()})(); })();`;
+const setupScript = () => `(() => { const E = (${partyEngine.toString()})(); (${overlayPage.toString()})(E, ${JSON.stringify(css)}, ${JSON.stringify(fontBase64)}); (${streamPage.toString()})(); (${layoutPage.toString()})(); })();`;
 
 // ---- Turning Discord's own overlay off, and back on ----
 
@@ -169,6 +170,12 @@ function carryOut(action: { type?: string; text?: string; }) {
             case "stream": return toggleStream();
             case "nextStream": return nextStream();
             case "cameras": return toggleCameras();
+            case "layout": {
+                // Kept small and plain: only numbers, in the places the overlay knows.
+                const json = JSON.stringify((action as { layout?: unknown; }).layout ?? {});
+                if (json.length < 4000 && /^[{}\[\]":,.\-\w ]*$/.test(json)) settings.store.overlayLayout = json;
+                return;
+            }
             case "send": {
                 // Only ever to your own call's chat, whatever the page says.
                 const channelId = callChannel();
@@ -196,7 +203,8 @@ async function feed() {
             look: getLook(),
             me: UserStore.getCurrentUser()?.id,
             call: callState(),
-            chat: chatState(channelId)
+            chat: chatState(channelId),
+            layout: overlayLayout()
         };
         const json = JSON.stringify(state);
         const changed = json !== last;
@@ -206,6 +214,16 @@ async function feed() {
         for (const a of picked ?? []) carryOut(a as { type?: string; });
     } finally {
         busy = false;
+    }
+}
+
+/** Where things in the overlay were dragged to. */
+export function overlayLayout(): Record<string, any> {
+    try {
+        const l = JSON.parse(settings.store.overlayLayout || "{}");
+        return l && typeof l === "object" ? l : {};
+    } catch {
+        return {};
     }
 }
 
@@ -275,4 +293,4 @@ export function sayOwnOverlay(text: string) {
 }
 
 /** Opens the call menu or the chat over the game from Discord's side (the command). */
-export const openOwnOverlayPanel = (panel: "menu" | "chat") => Native?.toggleOverlayPanel(panel);
+export const openOwnOverlayPanel = (panel: "menu" | "chat" | "layout") => Native?.toggleOverlayPanel(panel);

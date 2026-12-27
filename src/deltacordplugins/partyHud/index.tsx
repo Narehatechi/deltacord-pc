@@ -111,6 +111,14 @@ export default definePlugin({
             }
         },
         {
+            name: "partyhud-layout",
+            description: "Drag and resize everything in Deltacord's overlay (the party, popups, chat, stream, cameras)",
+            inputType: ApplicationCommandInputType.BUILT_IN,
+            execute() {
+                void openOwnOverlayPanel("layout");
+            }
+        },
+        {
             name: "partyhud-size",
             description: "Make the party HUD bigger or smaller",
             inputType: ApplicationCommandInputType.BUILT_IN,

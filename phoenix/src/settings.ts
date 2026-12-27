@@ -31,6 +31,8 @@ export interface Settings {
     notifications: boolean;
     hotkey: string;
     look: Partial<Look>;
+    /** Where things in the overlay were dragged to (MOVE THINGS). */
+    layout: Record<string, unknown>;
 }
 
 export const DEFAULTS: Settings = {
@@ -50,7 +52,8 @@ export const DEFAULTS: Settings = {
     lines: true,
     notifications: true,
     hotkey: "Shift+`",
-    look: {}
+    look: {},
+    layout: {}
 };
 
 export function settingsStore(file: string) {

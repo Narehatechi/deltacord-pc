@@ -235,7 +235,11 @@ function party() {
     page.append(hk);
     page.append(el("p", "", "Opens the call menu over games: CHAT and LEAVE CALL. Mute and deafen stay in Phoenix (Deltacord can't reach its microphone)."));
     const r = el("div", "row");
-    r.append(btn("OPEN THE MENU", () => dc.do("overlay")), btn("OPEN THE CHAT", () => dc.do("chat")));
+    r.append(btn("OPEN THE MENU", () => dc.do("overlay")), btn("OPEN THE CHAT", () => dc.do("chat")), btn("MOVE THINGS", () => dc.do("arrange")));
+    page.append(r);
+    page.append(el("p", "", "MOVE THINGS: drag the party, the join/leave line, popups, chat and menu anywhere over your games, and resize them from their yellow corner. Enter saves, Esc cancels."));
+    const r2 = el("div", "row");
+    page.append(r2);
     page.append(r);
 }
 
@@ -250,7 +254,7 @@ function activity() {
 function help() {
     page.append(el("h1", "", "* Help"));
     const lines = [
-        "* Works: Deltalogger (erased and edited messages in chat, history, pictures, the log), PartyHUD over games, join/leave lines, popups, the call's chat.",
+        "* Works: Deltalogger (erased and edited messages in chat, history, pictures, the log), PartyHUD over games, join/leave lines, popups, the call's chat, moving and resizing everything in the overlay.",
         "* Doesn't work in Phoenix: Deltacord's theme, BattleBox, menus and Deltavoice, since those draw inside Discord's window, and Phoenix's window isn't a web page.",
         "* Phoenix must be started from here. Started any other way, it connects straight to Discord.",
         "* Quitting Deltacord while Phoenix runs cuts Phoenix off until you start it again from here.",

@@ -16,7 +16,7 @@ import { addDeterminationFont } from "../deltacordTheme/font";
 import { members, Member, newParty, render } from "./hud";
 import { getLook, Look, lookCode, PRESETS, resetLook, setLook, sharpSizes, useLookCode } from "./look";
 import { lineBox, placeLine, typeInto } from "./overlay";
-import { discordOverlayChoiceChanged } from "./ownOverlay";
+import { discordOverlayChoiceChanged, openOwnOverlayPanel } from "./ownOverlay";
 import { settings } from "./settings";
 
 type Key = keyof Look;
@@ -310,6 +310,8 @@ function overlayTab() {
         ]),
         settingToggle("Messages pop up over games", "overlayNotifications"),
         h("span", { class: "ph-hint" }, "DMs and mentions, and always your call's chat, even on Do Not Disturb."),
+        row("Arrange the overlay", button("MOVE THINGS", () => void openOwnOverlayPanel("layout"))),
+        h("span", { class: "ph-hint" }, "Drag the party, the join/leave line, popups, chat, menu, stream and cameras anywhere over your game, and resize them from their corner. Also MOVE THINGS in the call menu, or /partyhud-layout."),
         h("div", { class: "ph-row" }, row("Call menu key", hotkey), h("span", { class: "ph-hint" }, "Opens mute, deafen, the Jukebox, chat and leave over the game. Like Shift+` or Ctrl+Shift+M.")),
         settingChoice("Screen", "overlayScreen", [
             { label: "The main screen", value: "primary" },
