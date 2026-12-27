@@ -5,10 +5,12 @@
  */
 
 /*
- * Streams and cameras in Deltacord's overlay. Discord draws the stream you're watching and everyone's
- * cameras as videos in its window; this copies those pictures, small, into the corner of Deltacord's
- * overlay, so you keep seeing them over a game: the stream big at the bottom, cameras in a row above.
- * Discord's window is kept from going to sleep while it does, since it's usually behind the game.
+ * Streams and cameras in Deltacord's overlay. Discord shows the stream you're watching and everyone's
+ * cameras as videos in its window; each one is sent live to the overlay over a WebRTC connection on
+ * this PC (the same video path calls use, decoded by the graphics card), so it plays as smoothly as
+ * in Discord. Each box belongs to a person, not to Discord's video element, so when Discord redraws
+ * a tile the video just carries on instead of the box flickering. Discord's window is kept from going
+ * to sleep while it does, since it's usually behind the game.
  */
 
 import { PluginNative } from "@utils/types";
@@ -26,9 +28,21 @@ const StreamingStore = findStoreLazy("ApplicationStreamingStore");
 const SIZES = { small: 320, medium: 480, large: 640 } as const;
 const CAMERA_SIZES = { small: 160, medium: 192, large: 240 } as const;
 const MAX_CAMERAS = 6;
-const CAMERA_FPS = 15;
+/** How long a video can be missing from Discord's window (while it redraws) before its box goes. */
+const GRACE_MS = 2500;
 
-interface Found { video: HTMLVideoElement; id: string; name: string; live: boolean; }
+interface Found { video: HTMLVideoElement; key: string; name: string; live: boolean; }
+interface Feed {
+    key: string;
+    kind: "stream" | "camera";
+    name: string;
+    size: number;
+    video: HTMLVideoElement;
+    track: MediaStreamTrack;
+    pc: RTCPeerConnection;
+    sender: RTCRtpSender;
+    seen: number;
+}
 
 let timer: ReturnType<typeof setInterval> | undefined;
 let streamHidden = false;
@@ -36,18 +50,7 @@ let camerasHidden = false;
 let choice = 0;
 let awake = false;
 let hinted = "";
-/** What's in the overlay now, by feed id. */
-const shown = new Map<string, number>();
-const sending = new Set<string>();
-const canvases = new Map<string, HTMLCanvasElement>();
-const ids = new WeakMap<HTMLVideoElement, string>();
-let nextId = 1;
-
-const idOf = (v: HTMLVideoElement) => {
-    let id = ids.get(v);
-    if (!id) ids.set(v, (id = `v${nextId++}`));
-    return id;
-};
+const feeds = new Map<string, Feed>();
 
 /** Who's streaming in your call, from Discord's own list. */
 function streamers(): string[] {
@@ -75,11 +78,12 @@ function cameraPeople(): string[] {
 
 const labels = new WeakMap<HTMLVideoElement, { name: string; live: boolean; at: number; }>();
 
-/** The video's name and whether it's a stream, from the tile around it (looked up again every 2 seconds). */
+/** The video's name and whether it's a stream, from the tile around it. Once a stream, always a stream. */
 function labelFor(video: HTMLVideoElement): { name: string; live: boolean; } {
     const have = labels.get(video);
-    if (have && Date.now() - have.at < 2000) return have;
-    const label = { ...readLabel(video), at: Date.now() };
+    if (have && Date.now() - have.at < 3000) return have;
+    const read = readLabel(video);
+    const label = { name: read.name || have?.name || "", live: read.live || !!have?.live, at: Date.now() };
     labels.set(video, label);
     return label;
 }
@@ -100,18 +104,37 @@ function readLabel(video: HTMLVideoElement): { name: string; live: boolean; } {
     }
     // Streams are also much bigger and wider than cameras.
     if (!live && video.videoWidth >= 1280 && video.videoWidth / video.videoHeight > 1.6) live = true;
-    return { name: name || (live ? "Stream" : "Camera"), live };
+    return { name, live };
 }
 
 /** The streams and cameras Discord is showing right now. */
 function found(): Found[] {
     const list: Found[] = [];
+    const used = new Map<string, number>();
     for (const video of document.querySelectorAll("video")) {
         if (video.videoWidth < 32 || video.readyState < 2) continue;
         const { name, live } = labelFor(video);
-        list.push({ video, id: idOf(video), name, live });
+        const base = `${live ? "stream" : "camera"}:${name || "?"}`;
+        // Two with the same name get their own boxes.
+        const n = used.get(base) ?? 0;
+        used.set(base, n + 1);
+        list.push({ video, key: n ? `${base}#${n}` : base, name: name || (live ? "Stream" : "Camera"), live });
     }
     return list;
+}
+
+/** The live video track behind one of Discord's videos. */
+function trackOf(video: HTMLVideoElement): MediaStreamTrack | undefined {
+    const source = video.srcObject;
+    if (source instanceof MediaStream) {
+        const t = source.getVideoTracks().find(x => x.readyState === "live");
+        if (t) return t;
+    }
+    try {
+        return (video as any).captureStream?.().getVideoTracks()[0];
+    } catch {
+        return undefined;
+    }
 }
 
 /** Discord's window keeps drawing videos while it's behind a game. */
@@ -133,48 +156,93 @@ const corner = () => (getLook().place === "bottom-right" ? "bottom-left" : "bott
 const streamSize = () => overlayLayout().stream?.w ?? SIZES[settings.store.streamSize as keyof typeof SIZES] ?? SIZES.medium;
 const cameraSize = () => overlayLayout().cameras?.w ?? CAMERA_SIZES[settings.store.streamSize as keyof typeof CAMERA_SIZES] ?? CAMERA_SIZES.medium;
 
-function send(f: Found, kind: "stream" | "camera", size: number) {
-    if (sending.has(f.id)) return;
-    const { video } = f;
-    let canvas = canvases.get(f.id);
-    if (!canvas) canvases.set(f.id, (canvas = document.createElement("canvas")));
-    // Twice the shown size at most, for sharpness on high-DPI screens.
-    const width = Math.round(Math.min(video.videoWidth, size * Math.min(2, Math.max(1, window.devicePixelRatio || 1))));
-    const height = Math.round(width * video.videoHeight / video.videoWidth);
-    if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
-    }
+/** Sends only as many pixels as the box shows (twice, for sharp high-DPI screens), at a high bitrate: it never leaves this PC. */
+async function tune(f: Feed) {
     try {
-        canvas.getContext("2d")!.drawImage(video, 0, 0, width, height);
+        const p = f.sender.getParameters();
+        if (!p.encodings?.length) p.encodings = [{}];
+        const width = f.video.videoWidth || 1280;
+        const want = f.size * Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+        p.encodings[0].scaleResolutionDownBy = Math.max(1, width / want);
+        p.encodings[0].maxBitrate = f.kind === "stream" ? 12_000_000 : 3_000_000;
+        p.encodings[0].maxFramerate = f.kind === "stream" ? 60 : 30;
+        (p as any).degradationPreference = "maintain-framerate";
+        await f.sender.setParameters(p);
     } catch {
-        return;
+        // Older Chromium: the defaults are fine.
     }
-    sending.add(f.id);
-    shown.set(f.id, Date.now());
-    canvas.toBlob(async blob => {
-        try {
-            if (!blob) return;
-            const data = new Uint8Array(await blob.arrayBuffer());
-            await Native.streamFrame({ type: "frame", id: f.id, kind, name: f.name, size, corner: corner(), data });
-        } catch {
-            // The overlay was closed.
-        } finally {
-            sending.delete(f.id);
-        }
-    }, "image/jpeg", kind === "stream" ? 0.8 : 0.75);
+}
+
+function close(key: string, tell = true) {
+    const f = feeds.get(key);
+    if (!f) return;
+    feeds.delete(key);
+    try {
+        f.pc.close();
+    } catch {
+        // Already closed.
+    }
+    if (tell) void Native.streamFrame({ type: "gone", id: key }).catch(() => { });
+}
+
+async function connect(found: Found, kind: "stream" | "camera", size: number) {
+    const track = trackOf(found.video);
+    if (!track) return;
+    const pc = new RTCPeerConnection({ iceServers: [] });
+    const sender = pc.addTrack(track, new MediaStream([track]));
+    const f: Feed = { key: found.key, kind, name: found.name, size, video: found.video, track, pc, sender, seen: Date.now() };
+    feeds.set(found.key, f);
+    try {
+        await pc.setLocalDescription(await pc.createOffer());
+        await new Promise<void>(done => {
+            if (pc.iceGatheringState === "complete") return done();
+            const t = setTimeout(done, 1500);
+            pc.addEventListener("icegatheringstatechange", () => {
+                if (pc.iceGatheringState !== "complete") return;
+                clearTimeout(t);
+                done();
+            });
+        });
+        if (feeds.get(found.key) !== f) return pc.close();
+        await tune(f);
+        await Native.streamFrame({ type: "offer", id: f.key, kind, name: f.name, size, corner: corner(), sdp: pc.localDescription?.sdp });
+    } catch {
+        close(f.key, false);
+    }
 }
 
 function clearAll() {
-    if (shown.size) void Native.streamFrame({ type: "off" }).catch(() => { });
-    shown.clear();
-    canvases.clear();
+    if (feeds.size) void Native.streamFrame({ type: "off" }).catch(() => { });
+    for (const key of [...feeds.keys()]) close(key, false);
     keepAwake(false);
 }
 
-let ticks = 0;
+/** Starts the video at a high bitrate instead of ramping up from a blurry one (it never leaves this PC). */
+function fastStart(sdp: string, kind: "stream" | "camera") {
+    const start = kind === "stream" ? 8000 : 2000;
+    const extra = `x-google-start-bitrate=${start};x-google-min-bitrate=${Math.round(start / 2)}`;
+    const lines = sdp.split("\r\n");
+    const out: string[] = [];
+    for (const line of lines) {
+        const fmtp = /^a=fmtp:(\d+) /.exec(line);
+        out.push(fmtp && !line.includes("x-google-start-bitrate") && !/apt=/.test(line) ? `${line};${extra}` : line);
+        const rtp = /^a=rtpmap:(\d+) (VP8|VP9|H264|AV1)\//.exec(line);
+        if (rtp && !lines.some(l => l.startsWith(`a=fmtp:${rtp[1]} `))) out.push(`a=fmtp:${rtp[1]} ${extra}`);
+    }
+    return out.join("\r\n");
+}
+
+/** The overlay's answer to an offer, or a request to start that video again. */
+export function streamAnswer(action: { type?: string; id?: string; sdp?: string; }) {
+    const f = feeds.get(String(action.id));
+    if (!f) return;
+    if (action.type === "rtc-retry") return close(f.key, false);
+    if (typeof action.sdp === "string" && f.pc.signalingState === "have-local-offer") {
+        void f.pc.setRemoteDescription({ type: "answer", sdp: fastStart(action.sdp, f.kind) }).catch(() => close(f.key, false));
+    }
+}
+
 function tick() {
-    ticks++;
     const wantStream = settings.store.streamView && !streamHidden;
     const wantCameras = settings.store.cameraView && !camerasHidden;
     if ((!wantStream && !wantCameras) || !callChannel()) return clearAll();
@@ -182,32 +250,44 @@ function tick() {
     const list = found();
     const streams = list.filter(f => f.live);
     const cameras = list.filter(f => !f.live);
-    const live = new Set<string>();
+    const wanted: { f: Found; kind: "stream" | "camera"; size: number; }[] = [];
+    if (wantStream && streams.length) wanted.push({ f: streams[choice % streams.length], kind: "stream", size: streamSize() });
+    if (wantCameras) for (const c of cameras.slice(0, MAX_CAMERAS)) wanted.push({ f: c, kind: "camera", size: cameraSize() });
 
-    // The stream: one at a time (SWITCH STREAM goes through them), every tick.
-    if (wantStream && streams.length) {
-        const s = streams[choice % streams.length];
-        live.add(s.id);
-        send(s, "stream", streamSize());
-    }
-    // Cameras: up to six, at about 15 frames a second each.
-    if (wantCameras) {
-        const every = Math.max(1, Math.round((settings.store.streamFps || 24) / CAMERA_FPS));
-        for (const c of cameras.slice(0, MAX_CAMERAS)) {
-            live.add(c.id);
-            if (ticks % every === 0) send(c, "camera", cameraSize());
+    const now = Date.now();
+    for (const { f: found, kind, size } of wanted) {
+        const have = feeds.get(found.key);
+        if (!have) {
+            void connect(found, kind, size);
+            continue;
+        }
+        have.seen = now;
+        if (have.pc.connectionState === "failed" || have.pc.connectionState === "closed") {
+            close(have.key, false);
+            continue;
+        }
+        // Discord redrew the tile: the same box keeps going with the new video, no reconnecting.
+        if (have.video !== found.video || have.track.readyState !== "live") {
+            const track = trackOf(found.video);
+            have.video = found.video;
+            if (track && track !== have.track) {
+                have.track = track;
+                void have.sender.replaceTrack(track).then(() => tune(have)).catch(() => close(have.key));
+            }
+        }
+        if (have.size !== size || have.name !== found.name) {
+            have.size = size;
+            have.name = found.name;
+            void tune(have);
+            void Native.streamFrame({ type: "meta", id: have.key, name: have.name, size, corner: corner() }).catch(() => { });
         }
     }
-    // Ones that went away.
-    for (const id of [...shown.keys()]) {
-        if (live.has(id)) continue;
-        shown.delete(id);
-        canvases.delete(id);
-        void Native.streamFrame({ type: "gone", id }).catch(() => { });
-    }
-    keepAwake(live.size > 0);
+    // Gone for a while (not just Discord redrawing): its box goes.
+    const keys = new Set(wanted.map(x => x.f.key));
+    for (const f of [...feeds.values()]) if (!keys.has(f.key) && now - f.seen > GRACE_MS) close(f.key);
+    keepAwake(feeds.size > 0);
 
-    // Something's on in the call but Discord isn't drawing it: a hint, once, on how to see it here.
+    // Something's on in the call but Discord isn't showing it: a hint, once, on how to see it here.
     const who = wantStream && !streams.length ? streamers() : [];
     const cams = wantCameras && !cameras.length ? cameraPeople() : [];
     const key = `${who.join(",")}|${cams.join(",")}`;
@@ -220,7 +300,7 @@ function tick() {
 
 export function startStreamView() {
     if (timer) return;
-    timer = setInterval(tick, Math.round(1000 / Math.max(5, Math.min(30, settings.store.streamFps || 24))));
+    timer = setInterval(tick, 400);
 }
 
 export function stopStreamView() {
@@ -257,4 +337,5 @@ export function toggleCameras() {
 export function nextStream() {
     streamHidden = false;
     choice++;
+    for (const f of [...feeds.values()]) if (f.kind === "stream") close(f.key);
 }

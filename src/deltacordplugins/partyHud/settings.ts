@@ -53,13 +53,6 @@ export const settings = definePluginSettings({
             { label: "Large (640px)", value: "large" }
         ]
     },
-    streamFps: {
-        type: OptionType.SLIDER,
-        description: "Frames a second in the stream corner.",
-        markers: [10, 15, 24, 30],
-        default: 24,
-        stickToMarkers: true
-    },
     overlayNotifications: {
         type: OptionType.BOOLEAN,
         description: "Show DMs and mentions in Deltacord's overlay, and always everything said in your call's chat (even on Do Not Disturb).",

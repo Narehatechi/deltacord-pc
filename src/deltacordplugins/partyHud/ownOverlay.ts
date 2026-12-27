@@ -33,7 +33,7 @@ import { overlayPage } from "./overlayPage";
 import { settings } from "./settings";
 import { layoutPage } from "./layoutPage";
 import { streamPage } from "./streamPage";
-import { nextStream, startStreamView, stopStreamView, streamMenuState, toggleCameras, toggleStream } from "./streamView";
+import { nextStream, startStreamView, stopStreamView, streamAnswer, streamMenuState, toggleCameras, toggleStream } from "./streamView";
 
 const Native = VencordNative.pluginHelpers.PartyHUD as PluginNative<typeof import("./native")>;
 const StatusSetting = getUserSettingLazy<string>("status", "status");
@@ -200,6 +200,8 @@ function carryOut(action: { type?: string; text?: string; }) {
             case "stream": return toggleStream();
             case "nextStream": return nextStream();
             case "cameras": return toggleCameras();
+            case "rtc-answer":
+            case "rtc-retry": return streamAnswer(action as { type: string; id?: string; sdp?: string; });
             case "layout": {
                 // Kept small and plain: only numbers, in the places the overlay knows.
                 const json = JSON.stringify((action as { layout?: unknown; }).layout ?? {});
