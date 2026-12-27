@@ -53,7 +53,35 @@ export interface Snapshot {
     mentionsMe: boolean;
 }
 
-export type EntryKind = "deleted" | "edited";
+export type EntryKind = "deleted" | "edited" | "reaction" | "profile" | "left";
+
+/** A reaction someone took back. */
+export interface ReactionInfo {
+    emoji: string;
+    /** For custom emoji: its picture. */
+    emojiUrl?: string;
+    userId: string;
+    userName: string;
+}
+
+/** A change to someone's name or picture. */
+export interface ProfileChange {
+    userId: string;
+    userName: string;
+    what: "username" | "display name" | "server nickname" | "avatar" | "server avatar";
+    before: string;
+    after: string;
+    /** For avatars: the saved copy of the old one. */
+    key?: string;
+}
+
+/** Someone leaving: a server, a group DM, your friends list. Or you no longer being in a server. */
+export interface LeaveInfo {
+    userId?: string;
+    userName: string;
+    where: string;
+    how: "left-server" | "left-group" | "unfriended" | "you-left-server";
+}
 
 export interface Entry {
     key: string;
@@ -68,6 +96,9 @@ export interface Entry {
     before?: string;
     /** For deletes: how many of its pictures were saved. */
     keptImages?: number;
+    reaction?: ReactionInfo;
+    change?: ProfileChange;
+    left?: LeaveInfo;
 }
 
 const KEY = "Deltalogger_log";
@@ -178,17 +209,20 @@ export function channelLabel(channelId: string) {
     return other ? `DM with ${other.globalName || other.username}` : "a DM";
 }
 
-export function addEntry(kind: EntryKind, message: Snapshot, extra: Partial<Pick<Entry, "before" | "ghostPing" | "bulk">> = {}) {
+export function addEntry(kind: EntryKind, message: Snapshot, extra: Partial<Pick<Entry, "before" | "ghostPing" | "bulk" | "reaction" | "change" | "left" | "channelName" | "guildName">> = {}) {
     const entry: Entry = {
         key: `${kind}-${message.id}-${Date.now()}`,
         kind,
         at: Date.now(),
         ghostPing: !!extra.ghostPing,
         bulk: extra.bulk || undefined,
-        channelName: channelLabel(message.channelId),
-        guildName: message.guildId ? GuildStore.getGuild(message.guildId)?.name ?? "a server" : "Direct Messages",
+        channelName: extra.channelName ?? (message.channelId ? channelLabel(message.channelId) : ""),
+        guildName: extra.guildName ?? (message.guildId ? GuildStore.getGuild(message.guildId)?.name ?? "a server" : "Direct Messages"),
         message,
-        before: extra.before
+        before: extra.before,
+        reaction: extra.reaction,
+        change: extra.change,
+        left: extra.left
     };
     log.unshift(entry);
     prune();
@@ -202,7 +236,26 @@ export function setKeptImages(entry: Entry, count: number) {
     changed();
 }
 
-export const imageKeys = (e: Entry) => e.message.attachments.flatMap(a => a.key ? [a.key] : []);
+export const imageKeys = (e: Entry) => [
+    ...e.message.attachments.flatMap(a => a.key ? [a.key] : []),
+    ...(e.change?.key ? [e.change.key] : [])
+];
+
+/** A stand-in message for entries that aren't about a message (profile changes, leaves). */
+export function personSnapshot(userId: string, userName: string, place: { channelId?: string; guildId?: string; } = {}): Snapshot {
+    return {
+        id: `${userId}-${Date.now()}`,
+        channelId: place.channelId ?? "",
+        guildId: place.guildId,
+        authorId: userId,
+        authorName: userName,
+        bot: false,
+        content: "",
+        attachments: [],
+        stickers: [],
+        mentionsMe: false
+    };
+}
 
 function forgetImages(keys: string[] | "all") {
     if (keys === "all" || keys.length) void Native?.forgetMedia(keys).catch(() => { });
@@ -255,7 +308,7 @@ export const getLog = () => log;
 export function removeEntry(key: string) {
     const entry = log.find(e => e.key === key);
     log = log.filter(e => e.key !== key);
-    if (entry?.kind === "deleted") forgetImages(imageKeys(entry));
+    if (entry && entry.kind !== "edited") forgetImages(imageKeys(entry));
     changed();
 }
 

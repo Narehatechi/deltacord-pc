@@ -22,7 +22,8 @@ const KEPT = join(ROOT, "kept");
 const MAX_FILE = 12 * 1024 * 1024;
 const CACHE_LIMIT = 400 * 1024 * 1024;
 const KEPT_LIMIT = 1024 * 1024 * 1024;
-const KEY = /^\d{5,25}-\d{1,2}$/;
+// A message's pictures are "<message id>-<n>"; someone's old avatar is "<user id>-a<time>".
+const KEY = /^\d{5,25}-(?:\d{1,2}|a\d{1,15})$/;
 const HOSTS = /^(?:cdn\.discordapp\.com|media\.discordapp\.net|images-ext-\d+\.discordapp\.net)$/i;
 const TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif" };
 

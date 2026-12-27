@@ -10,7 +10,20 @@ import { OptionType } from "@utils/types";
 export const settings = definePluginSettings({
     showDeletedInChat: {
         type: OptionType.BOOLEAN,
-        description: "Keep deleted messages in the chat, in red, where they were, for as long as they're in the log. Click one to open it in the log.",
+        description: "Keep deleted messages in the chat where they were, in a Deltarune text box (\"* This message was erased.\"), for as long as they're in the log. Their pictures open like normal when clicked.",
+        default: true
+    },
+    deletedLook: {
+        type: OptionType.SELECT,
+        description: "How deleted messages look in the chat.",
+        options: [
+            { label: "Deltarune text box", value: "box", default: true },
+            { label: "Red, like the mobile app", value: "red" }
+        ]
+    },
+    showReactionsInChat: {
+        type: OptionType.BOOLEAN,
+        description: "Show reactions people took back under the message (\"* TULIP took back 😂\").",
         default: true
     },
     showEditsInChat: {
@@ -37,6 +50,29 @@ export const settings = definePluginSettings({
         type: OptionType.BOOLEAN,
         description: "Keep the old text of messages that get edited.",
         default: true
+    },
+    logReactions: {
+        type: OptionType.BOOLEAN,
+        description: "Keep reactions people take back.",
+        default: true
+    },
+    logProfiles: {
+        type: OptionType.SELECT,
+        description: "Keep people's old usernames, display names, server nicknames and avatars when they change them.",
+        options: [
+            { label: "Friends", value: "friends", default: true },
+            { label: "Friends and people in my servers", value: "everyone" },
+            { label: "Don't", value: "off" }
+        ]
+    },
+    logLeaves: {
+        type: OptionType.SELECT,
+        description: "Keep who left: servers you're in, group DMs, your friends list, and servers you're no longer in.",
+        options: [
+            { label: "Everything", value: "everyone", default: true },
+            { label: "Only friends, group DMs and my servers", value: "friends" },
+            { label: "Don't", value: "off" }
+        ]
     },
     logBulkDeletes: {
         type: OptionType.BOOLEAN,
