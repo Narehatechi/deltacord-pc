@@ -1,11 +1,11 @@
 {
     "name": "deltacord-phoenix",
-    "productName": "Deltacord for Phoenix",
     "version": "0.1.0",
-    "description": "Deltacord for Discord's Phoenix client: Deltalogger and PartyHUD through a local proxy.",
-    "author": "Narehatechi",
-    "license": "GPL-3.0-or-later",
     "private": true,
+    "description": "Deltacord for Discord's Phoenix client: Deltalogger and PartyHUD through a local proxy.",
+    "license": "GPL-3.0-or-later",
+    "author": "Narehatechi",
+    "repository": "https://github.com/Narehatechi/deltacord-pc",
     "main": "dist/main.js",
     "scripts": {
         "build": "node build.mjs",
@@ -46,5 +46,5 @@
             }
         ]
     },
-    "repository": "https://github.com/Narehatechi/deltacord-pc"
+    "productName": "Deltacord for Phoenix"
 }
