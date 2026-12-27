@@ -113,8 +113,9 @@ ${styles}`;
             list.push({ id: "next", label: "NEXT SONG" });
         }
         if (c.streams) {
-            list.push({ id: "stream", label: c.streams.showing ? "HIDE STREAM" : "SHOW STREAM" });
+            if (c.streams.count) list.push({ id: "stream", label: c.streams.showing ? "HIDE STREAM" : "SHOW STREAM" });
             if (c.streams.count > 1) list.push({ id: "nextStream", label: "SWITCH STREAM" });
+            if (c.streams.cameras) list.push({ id: "cameras", label: c.streams.camerasShowing ? "HIDE CAMERAS" : "SHOW CAMERAS" });
         }
         list.push({ id: "chat", label: "CHAT" }, { id: "disconnect", label: "LEAVE CALL" });
         return list;

@@ -32,7 +32,7 @@ import { getLook } from "./look";
 import { overlayPage } from "./overlayPage";
 import { settings } from "./settings";
 import { streamPage } from "./streamPage";
-import { nextStream, startStreamView, stopStreamView, streamMenuState, toggleStream } from "./streamView";
+import { nextStream, startStreamView, stopStreamView, streamMenuState, toggleCameras, toggleStream } from "./streamView";
 
 const Native = VencordNative.pluginHelpers.PartyHUD as PluginNative<typeof import("./native")>;
 const StatusSetting = getUserSettingLazy<string>("status", "status");
@@ -168,6 +168,7 @@ function carryOut(action: { type?: string; text?: string; }) {
                 return;
             case "stream": return toggleStream();
             case "nextStream": return nextStream();
+            case "cameras": return toggleCameras();
             case "send": {
                 // Only ever to your own call's chat, whatever the page says.
                 const channelId = callChannel();

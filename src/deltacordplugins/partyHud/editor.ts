@@ -74,7 +74,7 @@ function toggle(label: string, key: Key) {
     return row(label, input, true);
 }
 
-function settingToggle(label: string, key: "hud" | "lines" | "inDiscord" | "overDiscord" | "replaceDiscordOverlay" | "overlayNotifications" | "streamView") {
+function settingToggle(label: string, key: "hud" | "lines" | "inDiscord" | "overDiscord" | "replaceDiscordOverlay" | "overlayNotifications" | "streamView" | "cameraView") {
     const input = h("input", { type: "checkbox", checked: settings.store[key] });
     input.addEventListener("change", () => {
         settings.store[key] = input.checked;
@@ -301,7 +301,9 @@ function overlayTab() {
         settingToggle("Switch Discord's overlay off while Deltacord's is on (turn off to keep Discord's cameras)", "replaceDiscordOverlay"),
         settingToggle("Show the stream you're watching in the bottom-right corner", "streamView"),
         h("span", { class: "ph-hint" }, "Press Watch on a stream (or camera) in Discord, then go to your game: it keeps playing in the corner. HIDE STREAM and SWITCH STREAM are in the call menu."),
-        settingChoice("Stream size", "streamSize", [
+        settingToggle("Show cameras above it", "cameraView"),
+        h("span", { class: "ph-hint" }, "Everyone's cameras, in small boxes. Open the call in Discord once (click the voice channel) so Discord draws them."),
+        settingChoice("Stream and camera size", "streamSize", [
             { label: "Small (320px)", value: "small" },
             { label: "Medium (480px)", value: "medium" },
             { label: "Large (640px)", value: "large" }

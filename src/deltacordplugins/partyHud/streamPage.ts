@@ -5,88 +5,157 @@
  */
 
 /*
- * The stream corner of Deltacord's overlay: a Deltarune box in the bottom-right corner showing the
- * stream (or camera) you're watching in Discord. Discord's window sends it the picture, frame by
- * frame. Self-contained: it's shipped into the overlay page as source.
+ * The video corner of Deltacord's overlay: the stream you're watching in a big Deltarune box in the
+ * bottom-right corner, and everyone's cameras as small boxes in a row above it. Discord's window
+ * sends the pictures, frame by frame. Self-contained: it's shipped into the overlay page as source.
  */
 
 export function streamPage() {
     const w = window as unknown as Record<string, unknown>;
-    const box = document.createElement("div");
-    box.className = "ov-stream dc-stream-hidden";
-    const head = document.createElement("div");
-    head.className = "ov-stream-head";
-    const canvas = document.createElement("canvas");
-    canvas.className = "ov-stream-picture";
-    const hint = document.createElement("div");
-    hint.className = "ov-stream-hint";
-    box.append(head, canvas, hint);
-    (document.querySelector(".dc-ov-layer") ?? document.body).append(box);
-    const ctx = canvas.getContext("2d")!;
+    const layer = document.querySelector(".dc-ov-layer") ?? document.body;
 
-    let lastFrame = 0;
-    let hintTimer: ReturnType<typeof setTimeout> | undefined;
-    let drawing = false;
+    interface Feed {
+        box: HTMLDivElement;
+        head: HTMLDivElement;
+        canvas: HTMLCanvasElement;
+        ctx: CanvasRenderingContext2D;
+        kind: "stream" | "camera" | "hint";
+        size: number;
+        height: number;
+        last: number;
+        drawing: boolean;
+        order: number;
+    }
+    const feeds = new Map<string, Feed>();
+    let corner = "bottom-right";
+    let order = 0;
 
-    const place = (size: number, height: number, corner: string) => {
-        // On whole pixels, 24px from the corner (the bottom-left one if the party is in the bottom-right).
+    function make(id: string, kind: Feed["kind"]): Feed {
+        const box = document.createElement("div");
+        box.className = `ov-stream ov-video-${kind} dc-stream-hidden`;
+        const head = document.createElement("div");
+        head.className = "ov-stream-head";
+        const canvas = document.createElement("canvas");
+        canvas.className = "ov-stream-picture";
+        box.append(head, canvas);
+        layer.append(box);
+        const f: Feed = { box, head, canvas, ctx: canvas.getContext("2d")!, kind, size: 0, height: 0, last: Date.now(), drawing: false, order: order++ };
+        feeds.set(id, f);
+        // Faded in on the next frame, so it slides up instead of popping in.
+        requestAnimationFrame(() => requestAnimationFrame(() => box.classList.remove("dc-stream-hidden")));
+        return f;
+    }
+
+    function drop(id: string) {
+        const f = feeds.get(id);
+        if (!f) return;
+        feeds.delete(id);
+        f.box.classList.add("dc-stream-hidden");
+        setTimeout(() => f.box.remove(), 260);
+        layout();
+    }
+
+    /** Stacks everything in the corner, on whole pixels: the stream (or hint) at the bottom, cameras above. */
+    function layout() {
         const left = corner === "bottom-left";
-        box.style.width = `${size + 8}px`;
-        box.style.left = left ? "24px" : `${window.innerWidth - size - 8 - 24}px`;
-        box.style.top = `${window.innerHeight - height - 24}px`;
-    };
-
-    const show = (on: boolean) => box.classList.toggle("dc-stream-hidden", !on);
-
-    w.dcStream = async (m: any) => {
-        if (!m) return;
-        if (m.type === "off") {
-            show(false);
-            return;
+        const margin = 24;
+        const gap = 8;
+        let bottom = window.innerHeight - margin;
+        const big = [...feeds.values()].filter(f => f.kind !== "camera").sort((a, b) => a.order - b.order);
+        for (const f of big) {
+            const height = f.box.offsetHeight;
+            const width = f.box.offsetWidth;
+            f.box.style.left = `${left ? margin : window.innerWidth - margin - width}px`;
+            f.box.style.top = `${bottom - height}px`;
+            bottom -= height + gap;
         }
-        if (m.type === "hint") {
-            canvas.style.display = "none";
-            head.textContent = `* ${m.name}`;
-            hint.textContent = m.text;
-            hint.style.display = "";
-            show(true);
-            requestAnimationFrame(() => place(m.size, box.offsetHeight, m.corner));
-            clearTimeout(hintTimer);
-            hintTimer = setTimeout(() => {
-                if (Date.now() - lastFrame > 1500) show(false);
-            }, 8000);
-            return;
+        const cams = [...feeds.values()].filter(f => f.kind === "camera").sort((a, b) => a.order - b.order);
+        let x = left ? margin : window.innerWidth - margin;
+        let rowHeight = 0;
+        for (const f of cams) {
+            const width = f.box.offsetWidth;
+            const height = f.box.offsetHeight;
+            const room = left ? window.innerWidth - margin - x : x - margin;
+            if (room < width && rowHeight) {
+                // A new row above.
+                bottom -= rowHeight + gap;
+                x = left ? margin : window.innerWidth - margin;
+                rowHeight = 0;
+            }
+            f.box.style.left = `${left ? x : x - width}px`;
+            f.box.style.top = `${bottom - height}px`;
+            x += left ? width + gap : -(width + gap);
+            rowHeight = Math.max(rowHeight, height);
         }
-        if (m.type !== "frame" || drawing) return;
-        drawing = true;
+    }
+
+    async function frame(m: any) {
+        const kind = m.kind === "camera" ? "camera" : "stream";
+        const f = feeds.get(m.id) ?? make(m.id, kind);
+        if (f.drawing) return;
+        f.drawing = true;
         try {
             const bytes = Uint8Array.from(atob(m.data), c => c.charCodeAt(0));
             const picture = await createImageBitmap(new Blob([bytes], { type: "image/jpeg" }));
             const size = m.size as number;
             const height = Math.round(size * picture.height / picture.width);
-            if (canvas.width !== picture.width || canvas.height !== picture.height) {
-                canvas.width = picture.width;
-                canvas.height = picture.height;
+            if (f.canvas.width !== picture.width || f.canvas.height !== picture.height) {
+                f.canvas.width = picture.width;
+                f.canvas.height = picture.height;
             }
-            canvas.style.width = `${size}px`;
-            canvas.style.height = `${height}px`;
-            ctx.drawImage(picture, 0, 0);
+            f.ctx.drawImage(picture, 0, 0);
             picture.close();
-            canvas.style.display = "";
-            hint.style.display = "none";
-            head.textContent = `* ${m.name}`;
-            lastFrame = Date.now();
-            show(true);
-            place(size, box.offsetHeight, m.corner);
+            f.head.textContent = `* ${m.name}`;
+            f.last = Date.now();
+            if (f.size !== size || f.height !== height) {
+                f.size = size;
+                f.height = height;
+                f.canvas.style.width = `${size}px`;
+                f.canvas.style.height = `${height}px`;
+                f.box.style.width = `${size + 8}px`;
+                layout();
+            }
         } catch {
             // A broken frame is skipped.
         } finally {
-            drawing = false;
+            f.drawing = false;
+        }
+    }
+
+    w.dcStream = (m: any) => {
+        if (!m) return;
+        if (m.corner && m.corner !== corner) {
+            corner = m.corner;
+            layout();
+        }
+        if (m.type === "off") {
+            for (const id of [...feeds.keys()]) drop(id);
+            return;
+        }
+        if (m.type === "gone") return drop(m.id);
+        if (m.type === "hint") {
+            const id = "hint";
+            const f = feeds.get(id) ?? make(id, "hint");
+            f.head.textContent = `* ${m.name}`;
+            f.canvas.replaceWith(Object.assign(document.createElement("div"), { className: "ov-stream-hint", textContent: m.text }));
+            f.box.style.width = `${m.size + 8}px`;
+            f.last = Date.now();
+            layout();
+            setTimeout(() => {
+                if (feeds.get(id) === f) drop(id);
+            }, 8000);
+            return;
+        }
+        if (m.type === "frame") {
+            // A real picture replaces the hint.
+            if (feeds.has("hint") && m.kind !== "camera") drop("hint");
+            void frame(m);
         }
     };
 
-    // The stream stopped coming (you stopped watching, or Discord stopped drawing it).
+    // A picture that stopped coming (you stopped watching, the camera went off).
     setInterval(() => {
-        if (lastFrame && Date.now() - lastFrame > 3000 && canvas.style.display !== "none" && !box.classList.contains("dc-stream-hidden")) show(false);
+        for (const [id, f] of feeds) if (f.kind !== "hint" && Date.now() - f.last > 3000) drop(id);
     }, 1000);
+    window.addEventListener("resize", layout);
 }

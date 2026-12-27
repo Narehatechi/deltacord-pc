@@ -39,6 +39,11 @@ export const settings = definePluginSettings({
         description: "Show the stream (or camera) you're watching in Discord in the bottom-right corner of Deltacord's overlay.",
         default: true
     },
+    cameraView: {
+        type: OptionType.BOOLEAN,
+        description: "Show everyone's cameras in small boxes above the stream corner of Deltacord's overlay.",
+        default: true
+    },
     streamSize: {
         type: OptionType.SELECT,
         description: "How big the stream corner is.",
