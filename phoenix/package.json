@@ -1,0 +1,26 @@
+{
+    "name": "deltacord-phoenix",
+    "productName": "Deltacord for Phoenix",
+    "version": "0.1.0",
+    "description": "Deltacord for Discord's Phoenix client: Deltalogger and PartyHUD through a local proxy.",
+    "author": "Narehatechi",
+    "license": "GPL-3.0-or-later",
+    "private": true,
+    "main": "dist/main.js",
+    "scripts": {
+        "build": "node build.mjs",
+        "dist": "node build.mjs && electron-builder --win nsis --x64 --publish never"
+    },
+    "devDependencies": {
+        "electron": "^39.0.0",
+        "electron-builder": "^26.0.0"
+    },
+    "build": {
+        "appId": "com.narehatechi.deltacord.phoenix",
+        "productName": "Deltacord for Phoenix",
+        "files": ["dist/**", "package.json", "!dist/heart-icon.mjs"],
+        "directories": { "output": "release", "buildResources": "build" },
+        "win": { "target": "nsis", "icon": "build/icon.png", "artifactName": "DeltacordPhoenixSetup.exe" },
+        "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "shortcutName": "Deltacord for Phoenix" }
+    }
+}

@@ -10,7 +10,7 @@
  * gets this function's own source) all draw with it, so they always look the same.
  */
 
-import type { Look } from "./look";
+import type { Look } from "./lookData";
 
 export interface Member {
     id: string;

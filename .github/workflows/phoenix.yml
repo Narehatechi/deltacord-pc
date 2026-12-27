@@ -1,0 +1,50 @@
+name: Deltacord for Phoenix
+on:
+    push:
+        branches:
+            - main
+        paths:
+            - "phoenix/**"
+            - "src/deltacordplugins/partyHud/**"
+            - "src/splash/DeterminationMono.ttf"
+            - ".github/workflows/phoenix.yml"
+    workflow_dispatch:
+
+env:
+    FORCE_COLOR: true
+    GH_TOKEN: ${{ github.token }}
+
+permissions:
+    contents: write
+
+jobs:
+    Build:
+        name: Build Deltacord for Phoenix
+        runs-on: windows-latest
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Setup PNPM
+              uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+              with:
+                  runtime: node@v24
+                  require-lockfile: true
+
+            - name: Bundle
+              run: node phoenix/build.mjs
+
+            - name: Build the installer
+              working-directory: phoenix
+              shell: bash
+              run: |
+                  npm install --no-audit --no-fund
+                  npx electron-builder --win nsis --x64 --publish never
+
+            - name: Publish
+              shell: bash
+              run: |
+                  gh release view phoenix > /dev/null 2>&1 || gh release create phoenix --title "Deltacord for Phoenix" --notes "Deltacord for Discord's Phoenix client." --target "$GITHUB_SHA"
+                  gh release edit phoenix --title "Deltacord for Phoenix $GITHUB_SHA" --notes "Deltacord for Discord's Phoenix client: Deltalogger and PartyHUD through a local proxy. Run DeltacordPhoenixSetup.exe."
+                  gh release upload phoenix --clobber phoenix/release/DeltacordPhoenixSetup.exe
