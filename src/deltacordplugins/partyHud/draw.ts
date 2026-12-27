@@ -90,6 +90,8 @@ export function partyEngine() {
         s.setProperty("--p-muted", look.mutedColor);
         s.setProperty("--p-down", look.downColor);
         s.setProperty("--p-lift", `${look.textSize / 4}px`);
+        box.style.transformOrigin = "0 0";
+        box.style.transform = look.scale && look.scale !== 1 ? `scale(${look.scale})` : "";
         box.dataset.dir = look.place === "left" || look.place === "right" ? "column" : look.direction;
         box.dataset.talk = look.talkEffect;
         box.dataset.shape = look.avatarShape;
@@ -163,8 +165,9 @@ export function partyEngine() {
 
     /** Puts the party where the look says, on whole pixels so nothing is drawn between two pixels. */
     function place(box: HTMLElement, look: Look, area: { width: number; height: number; }) {
-        const w = box.offsetWidth;
-        const h = box.offsetHeight;
+        const scale = look.scale || 1;
+        const w = box.offsetWidth * scale;
+        const h = box.offsetHeight * scale;
         const e = look.edge;
         let left: number;
         let top: number;
@@ -189,13 +192,17 @@ export function partyEngine() {
         box.style.setProperty("--say-border", look.lineBorder);
         box.style.setProperty("--say-border-width", `${Math.max(2, look.lineSize / 8)}px`);
         box.style.setProperty("--say-pad", `${look.lineSize / 2}px`);
+        box.style.transformOrigin = "0 0";
+        if (look.scale && look.scale !== 1) box.style.transform = `scale(${look.scale})`;
         return box;
     }
 
     /** Puts a line box at the top, middle or bottom, on whole pixels. */
     function placeLine(box: HTMLElement, look: Look, area: { width: number; height: number; }) {
-        const w = box.offsetWidth;
-        const h = box.offsetHeight;
+        const scale = look.scale || 1;
+        box.style.maxWidth = `${Math.floor(area.width / scale - 32)}px`;
+        const w = box.offsetWidth * scale;
+        const h = box.offsetHeight * scale;
         const top = look.linePlace === "center" ? (area.height - h) / 2 : look.linePlace === "bottom" ? area.height - h - area.height * 0.25 : 24;
         box.style.left = `${Math.round((area.width - w) / 2)}px`;
         box.style.top = `${Math.round(top)}px`;

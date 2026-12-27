@@ -14,7 +14,7 @@ import { UserStore } from "@webpack/common";
 import { button, h, openModal, select, toast } from "../deltalogger/ui";
 import { addDeterminationFont } from "../deltacordTheme/font";
 import { members, Member, newParty, render } from "./hud";
-import { getLook, Look, lookCode, PRESETS, resetLook, setLook, useLookCode } from "./look";
+import { getLook, Look, lookCode, PRESETS, resetLook, setLook, sharpSizes, useLookCode } from "./look";
 import { lineBox, placeLine, typeInto } from "./overlay";
 import { settings } from "./settings";
 
@@ -98,6 +98,25 @@ function text(label: string, key: Key, hint?: string) {
 
 const SIZES = [{ label: "Small (16px)", value: 16 }, { label: "Big (32px)", value: 32 }, { label: "Huge (48px)", value: 48 }];
 
+/** The whole party's size, as a slider that only stops at sizes where the text stays sharp. */
+function sizeSlider(onChange?: () => void) {
+    const sizes = sharpSizes(look().textSize);
+    const nearest = (v: number) => sizes.reduce((best, s, i) => Math.abs(s - v) < Math.abs(sizes[best] - v) ? i : best, 0);
+    const value = h("span", { class: "ph-value" });
+    const input = h("input", { type: "range", min: "0", max: String(sizes.length - 1), step: "1", value: String(nearest(look().scale || 1)) });
+    const show = () => {
+        const s = sizes[Number(input.value)];
+        value.textContent = `${Math.round(s * 100)}% (names ${Math.round(s * look().textSize)}px)`;
+    };
+    show();
+    input.addEventListener("input", () => {
+        setLook({ scale: sizes[Number(input.value)] });
+        show();
+        onChange?.();
+    });
+    return row("Size", input, false, value);
+}
+
 // ---- The tabs ----
 
 function placeTab(redraw: () => void) {
@@ -136,6 +155,7 @@ function placeTab(redraw: () => void) {
     ], v => { settings.store.overlay = v; }));
     return [
         settingToggle("Show the party", "hud"),
+        sizeSlider(),
         overlay,
         settingToggle("Keep it over Discord too", "overDiscord"),
         settingToggle("Also in Discord's own window", "inDiscord"),
@@ -163,6 +183,7 @@ function placeTab(redraw: () => void) {
 
 function panelsTab() {
     return [
+        sizeSlider(),
         slider("Panel width", "width", 0, 640, 8),
         h("span", { class: "ph-hint" }, "\"off\" makes each panel as wide as its name."),
         slider("Inner space", "padding", 0, 32, 2),
@@ -184,9 +205,16 @@ function panelsTab() {
     ];
 }
 
-function namesTab() {
+function namesTab(rebuild: () => void) {
     return [
-        choice("Text size", "textSize", SIZES),
+        choice("Text size", "textSize", SIZES, () => {
+            // Keep the overall size on one that's sharp for the new text size.
+            const sizes = sharpSizes(look().textSize);
+            const scale = look().scale || 1;
+            if (!sizes.includes(scale)) setLook({ scale: sizes.reduce((a, b) => Math.abs(b - scale) < Math.abs(a - scale) ? b : a, sizes[0]) });
+            rebuild();
+        }),
+        sizeSlider(),
         h("span", { class: "ph-hint" }, "Determination Mono is only sharp at these three sizes."),
         choice("Font", "font", [{ label: "Determination Mono", value: "determination" }, { label: "Discord's font", value: "discord" }]),
         toggle("Names in CAPITALS", "capitals"),
@@ -356,7 +384,7 @@ export function openEditor(tab: Tab = "place") {
         const rebuild = () => showTab(current);
         const parts = id === "place" ? placeTab(rebuild)
             : id === "panels" ? panelsTab()
-                : id === "names" ? namesTab()
+                : id === "names" ? namesTab(rebuild)
                     : id === "hp" ? hpTab()
                         : id === "colours" ? coloursTab(rebuild)
                             : id === "lines" ? linesTab(() => void playLine())

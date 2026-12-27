@@ -10,14 +10,14 @@
  * through Discord's overlay, and (if you want) in Discord's own window too.
  */
 
-import { ApplicationCommandInputType, sendBotMessage } from "@api/Commands";
+import { ApplicationCommandInputType, ApplicationCommandOptionType, findOption, sendBotMessage } from "@api/Commands";
 import { Button } from "@components/Button";
 import { Devs } from "@utils/constants";
 import definePlugin from "@utils/types";
 
 import { openEditor } from "./editor";
 import { callChannel, members, nameOf, startHud, stopHud } from "./hud";
-import { getLook } from "./look";
+import { getLook, setLook, sharpSizes } from "./look";
 import { isOverlay, removeLayer, say } from "./overlay";
 import { ownOverlayWanted, sayOwnOverlay, startOwnOverlay, stopOwnOverlay } from "./ownOverlay";
 import { settings } from "./settings";
@@ -94,6 +94,22 @@ export default definePlugin({
     },
 
     commands: [
+        {
+            name: "partyhud-size",
+            description: "Make the party HUD bigger or smaller",
+            inputType: ApplicationCommandInputType.BUILT_IN,
+            options: [{
+                name: "size", description: "How big, in % (it snaps to the nearest size where the text stays sharp)",
+                type: ApplicationCommandOptionType.INTEGER, required: true
+            }],
+            execute(args, ctx) {
+                const wanted = Number(findOption(args, "size") ?? 100) / 100;
+                const sizes = sharpSizes(getLook().textSize);
+                const scale = sizes.reduce((a, b) => Math.abs(b - wanted) < Math.abs(a - wanted) ? b : a, sizes[0]);
+                setLook({ scale });
+                sendBotMessage(ctx.channel.id, { content: `* The party is ${Math.round(scale * 100)}% now (names ${Math.round(scale * getLook().textSize)}px).` });
+            }
+        },
         {
             name: "partyhud-edit",
             description: "Change how the party HUD looks: size, colours, place, text, everything",

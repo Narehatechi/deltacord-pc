@@ -17,6 +17,9 @@ import { settings } from "./settings";
 export type Place = "bottom" | "top" | "left" | "right" | "free";
 
 export interface Look {
+    /** How big the whole party (and its lines) is drawn: 1 is as set, 2 twice as big. Always a size that keeps the text sharp. */
+    scale: number;
+
     // Where
     place: Place;
     /** For "free": where the middle of the party sits, in % of the screen. */
@@ -89,6 +92,7 @@ export interface Look {
 }
 
 export const DELTARUNE: Look = {
+    scale: 1,
     place: "bottom", x: 50, y: 90, direction: "row", edge: 16, gap: 8, maxShown: 6, order: "you-first", hideSelf: false,
     width: 336, padding: 8, border: 4, panelColor: "#000000", panelOpacity: 82, borderColor: "#3a3a3a", talkEffect: "lift", idleFade: 0, idleOpacity: 40,
     avatar: 64, avatarShape: "square", avatarBorder: true,
@@ -121,6 +125,14 @@ export const PRESETS: { name: string; look: Partial<Look>; }[] = [
         look: { avatar: 0, showHp: false, panelOpacity: 0, border: 0, width: 0, padding: 4, talkEffect: "glow", idleFade: 5, idleOpacity: 30 }
     }
 ];
+
+/**
+ * The sizes the party can be drawn at while its text stays sharp: Determination Mono is drawn on a
+ * 16-pixel grid, so the names must come out at 16, 32, 48... pixels.
+ */
+export function sharpSizes(textSize: number) {
+    return Array.from({ length: 8 }, (_, i) => ((i + 1) * 16) / textSize).filter(s => s >= 0.25 && s <= 6);
+}
 
 let cache: { raw: string; look: Look; } | undefined;
 
