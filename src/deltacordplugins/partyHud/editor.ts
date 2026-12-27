@@ -16,6 +16,7 @@ import { addDeterminationFont } from "../deltacordTheme/font";
 import { members, Member, newParty, render } from "./hud";
 import { getLook, Look, lookCode, PRESETS, resetLook, setLook, sharpSizes, useLookCode } from "./look";
 import { lineBox, placeLine, typeInto } from "./overlay";
+import { discordOverlayChoiceChanged } from "./ownOverlay";
 import { settings } from "./settings";
 
 type Key = keyof Look;
@@ -77,6 +78,7 @@ function settingToggle(label: string, key: "hud" | "lines" | "inDiscord" | "over
     const input = h("input", { type: "checkbox", checked: settings.store[key] });
     input.addEventListener("change", () => {
         settings.store[key] = input.checked;
+        if (key === "replaceDiscordOverlay") discordOverlayChoiceChanged(input.checked);
     });
     return row(label, input, true);
 }
@@ -296,7 +298,7 @@ function overlayTab() {
             { label: "Deltacord's own overlay (any game)", value: "deltacord" },
             { label: "Discord's in-game overlay", value: "discord" }
         ]),
-        settingToggle("Switch Discord's overlay off while Deltacord's is on", "replaceDiscordOverlay"),
+        settingToggle("Switch Discord's overlay off while Deltacord's is on (turn off to keep Discord's cameras)", "replaceDiscordOverlay"),
         settingToggle("Messages pop up over games", "overlayNotifications"),
         h("span", { class: "ph-hint" }, "DMs and mentions, and always your call's chat, even on Do Not Disturb."),
         h("div", { class: "ph-row" }, row("Call menu key", hotkey), h("span", { class: "ph-hint" }, "Opens mute, deafen, the Jukebox, chat and leave over the game. Like Shift+` or Ctrl+Shift+M.")),

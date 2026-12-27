@@ -7,6 +7,8 @@
 import { definePluginSettings } from "@api/Settings";
 import { OptionType } from "@utils/types";
 
+import { discordOverlayChoiceChanged } from "./ownOverlay";
+
 export const settings = definePluginSettings({
     hud: {
         type: OptionType.BOOLEAN,
@@ -28,8 +30,9 @@ export const settings = definePluginSettings({
     },
     replaceDiscordOverlay: {
         type: OptionType.BOOLEAN,
-        description: "While Deltacord's own overlay is on, switch Discord's in-game overlay off (it's switched back on after), so there aren't two.",
-        default: true
+        description: "While Deltacord's own overlay is on, switch Discord's in-game overlay off (it's switched back on after), so there aren't two. Turn this off to keep Discord's overlay for cameras and streams.",
+        default: true,
+        onChange: (v: boolean) => discordOverlayChoiceChanged(v)
     },
     overlayNotifications: {
         type: OptionType.BOOLEAN,

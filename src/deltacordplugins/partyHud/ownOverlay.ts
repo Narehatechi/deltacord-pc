@@ -82,6 +82,12 @@ export async function giveBackDiscordOverlay() {
     }
 }
 
+/** The "switch Discord's overlay off" setting was flipped: takes effect now, not on the next restart. */
+export function discordOverlayChoiceChanged(replace: boolean) {
+    if (replace && ownOverlayWanted()) void takeOverDiscordOverlay();
+    else void giveBackDiscordOverlay();
+}
+
 // ---- What the overlay shows, and what it's asked to do ----
 
 const avatarOf = (userId: string, guildId?: string | null, size = 32) =>
