@@ -17,8 +17,9 @@ import { request } from "https";
 import { join } from "path";
 
 import { partyEngine } from "../../src/deltacordplugins/partyHud/draw";
-import { DELTARUNE, Look, PRESETS, sharpSizes } from "../../src/deltacordplugins/partyHud/lookData";
+import { editPage } from "../../src/deltacordplugins/partyHud/editPage";
 import { layoutPage } from "../../src/deltacordplugins/partyHud/layoutPage";
+import { DELTARUNE, Look, PRESETS, sharpSizes } from "../../src/deltacordplugins/partyHud/lookData";
 import { overlayPage } from "../../src/deltacordplugins/partyHud/overlayPage";
 import { streamPage } from "../../src/deltacordplugins/partyHud/streamPage";
 import { heartPng } from "./heart";
@@ -122,7 +123,7 @@ const overlay = (() => {
 
     const styles = () => readFileSync(here("style.css"), "utf8");
     const font = () => readFileSync(here("DeterminationMono.ttf")).toString("base64");
-    const setup = () => `(() => { const E = (${partyEngine.toString()})(); (${overlayPage.toString()})(E, ${JSON.stringify(styles())}, ${JSON.stringify(font())}); (${streamPage.toString()})(); (${layoutPage.toString()})(); })();`;
+    const setup = () => `(() => { const E = (${partyEngine.toString()})(); (${overlayPage.toString()})(E, ${JSON.stringify(styles())}, ${JSON.stringify(font())}); (${streamPage.toString()})(); (${layoutPage.toString()})(); (${editPage.toString()})(); })();`;
 
     function open() {
         if (alive()) return;
@@ -179,8 +180,39 @@ const overlay = (() => {
         void ready.then(() => alive() && win!.webContents.executeJavaScript(code).catch(() => { }));
     }
 
-    function act(action: { type?: string; text?: string; layout?: unknown; }) {
+    function act(action: { type?: string; text?: string; layout?: unknown; patch?: unknown; }) {
         switch (action?.type) {
+            case "look": {
+                // Only these, with these kinds of values, whatever the page sends.
+                const ok: Record<string, unknown> = {};
+                const p = (action as { patch?: Record<string, unknown>; }).patch ?? {};
+                const places = ["top-left", "top-right", "bottom-left", "bottom-right", "top", "bottom", "left", "right", "free"];
+                if (places.includes(p.place as string)) ok.place = p.place;
+                if (typeof p.scale === "number" && p.scale >= 0.25 && p.scale <= 4) ok.scale = p.scale;
+                if (p.rowStyle === "inline" || p.rowStyle === "stacked") ok.rowStyle = p.rowStyle;
+                if (typeof p.avatar === "number" && p.avatar >= 0 && p.avatar <= 64) ok.avatar = p.avatar;
+                for (const k of ["showHp", "hideSelf"]) if (typeof p[k] === "boolean") ok[k] = p[k];
+                if (typeof p.idleFade === "number" && p.idleFade >= 0 && p.idleFade <= 60) ok.idleFade = p.idleFade;
+                if (typeof p.panelOpacity === "number" && p.panelOpacity >= 0 && p.panelOpacity <= 100) ok.panelOpacity = p.panelOpacity;
+                store.set({ look: { ...settings().look, ...ok } });
+                return feed();
+            }
+            case "preset": {
+                const preset = PRESETS.find(x => x.name === (action as { name?: string; }).name);
+                if (preset) store.set({ look: { ...preset.look, people: settings().look?.people } });
+                return feed();
+            }
+            case "pref": {
+                const { key, value } = action as { key?: string; value?: unknown; };
+                if (key === "overlayNotifications" && typeof value === "boolean") store.set({ notifications: value });
+                if (key === "lines" && typeof value === "boolean") store.set({ lines: value });
+                if (key === "opacity" && value && typeof value === "object") {
+                    const ok: Record<string, number> = {};
+                    for (const [k, v] of Object.entries(value)) if (["notes", "chat", "menu", "line"].includes(k) && typeof v === "number" && v >= 0.2 && v <= 1) ok[k] = v;
+                    store.set({ opacity: ok });
+                }
+                return feed();
+            }
             case "layout": {
                 const json = JSON.stringify(action.layout ?? {});
                 if (json.length < 4000 && /^[{}[\]":,.\-\w ]*$/.test(json)) store.set({ layout: JSON.parse(json) });
@@ -197,7 +229,9 @@ const overlay = (() => {
     function feed() {
         if (!settings().hud) return;
         const list = party.members();
-        const s = { list, look: currentLook(), me: state.me?.id, call: party.call(), chat: party.chat(), layout: settings().layout ?? {} };
+        const s = { list, look: currentLook(), me: state.me?.id, call: party.call(), chat: party.chat(), layout: settings().layout ?? {},
+            prefs: { videos: false, overlayNotifications: settings().notifications, lines: settings().lines, opacity: settings().opacity ?? {} },
+            presets: PRESETS.map(p => p.name) };
         const json = JSON.stringify(s);
         if (json === last) return;
         last = json;
@@ -232,7 +266,7 @@ const overlay = (() => {
         }
     }
 
-    function toggle(which: "menu" | "chat" | "layout") {
+    function toggle(which: "menu" | "chat" | "layout" | "edit") {
         open();
         if (interactive) return setInteractive(false);
         void ready?.then(() => {

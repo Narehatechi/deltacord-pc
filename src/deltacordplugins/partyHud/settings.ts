@@ -48,9 +48,9 @@ export const settings = definePluginSettings({
         type: OptionType.SELECT,
         description: "How big the stream corner is.",
         options: [
-            { label: "Small (320px)", value: "small" },
-            { label: "Medium (480px)", value: "medium", default: true },
-            { label: "Large (640px)", value: "large" }
+            { label: "Small (256px)", value: "small" },
+            { label: "Medium (320px)", value: "medium", default: true },
+            { label: "Large (480px)", value: "large" }
         ]
     },
     overlayNotifications: {
@@ -81,6 +81,12 @@ export const settings = definePluginSettings({
         type: OptionType.BOOLEAN,
         description: "Also show them in Discord's own window, not only over games (/partyhud turns this on and off).",
         default: false
+    },
+    overlayOpacity: {
+        type: OptionType.STRING,
+        description: "How see-through each part of Deltacord's overlay is (EDIT > SEE-THROUGH in the call menu).",
+        default: "",
+        hidden: true
     },
     overlayLayout: {
         type: OptionType.STRING,

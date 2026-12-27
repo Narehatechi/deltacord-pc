@@ -304,9 +304,9 @@ function overlayTab() {
         settingToggle("Show cameras above it", "cameraView"),
         h("span", { class: "ph-hint" }, "Everyone's cameras, in small boxes. Open the call in Discord once (click the voice channel) so Discord draws them."),
         settingChoice("Stream and camera size", "streamSize", [
-            { label: "Small (320px)", value: "small" },
-            { label: "Medium (480px)", value: "medium" },
-            { label: "Large (640px)", value: "large" }
+            { label: "Small (256px)", value: "small" },
+            { label: "Medium (320px)", value: "medium" },
+            { label: "Large (480px)", value: "large" }
         ]),
         settingToggle("Messages pop up over games", "overlayNotifications"),
         h("span", { class: "ph-hint" }, "DMs and mentions, and always your call's chat, even on Do Not Disturb."),

@@ -43,7 +43,7 @@ export function streamPage() {
         video.playsInline = true;
         box.append(head, video);
         layer.append(box);
-        const f: Feed = { box, head, video, kind, size: kind === "camera" ? 192 : 480, aspect: kind === "camera" ? 3 / 4 : 9 / 16, order: order++ };
+        const f: Feed = { box, head, video, kind, size: kind === "camera" ? 144 : 320, aspect: kind === "camera" ? 3 / 4 : 9 / 16, order: order++ };
         feeds.set(id, f);
         video.addEventListener("resize", () => {
             if (!video.videoWidth || !video.videoHeight) return;
@@ -77,7 +77,7 @@ export function streamPage() {
 
     function sizeUp(f: Feed) {
         const width = widthOf(f);
-        f.box.style.width = `${width + 8}px`;
+        f.box.style.width = `${width + 4}px`;
         if (f.kind === "hint") return;
         f.video.style.width = `${width}px`;
         f.video.style.height = `${Math.round(width * f.aspect)}px`;

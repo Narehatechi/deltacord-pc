@@ -73,23 +73,23 @@ export function layoutPage() {
         { key: "line", label: "JOIN/LEAVE LINE", find: () => all(".dc-ov-say") },
         {
             key: "notes", label: "MESSAGES", find: () => all(".ov-notes"),
-            resize: (s, dx) => ({ w: clamp(round16(s.width + dx), 224, 640) })
+            resize: (s, dx) => ({ w: clamp(round16(s.width + dx), 160, 640) })
         },
         {
             key: "chat", label: "CHAT", find: () => all(".ov-chat"),
-            resize: (s, dx, dy) => ({ w: clamp(round16(s.width + dx), 288, 960), h: clamp(round16(s.height + dy), 224, 960) })
+            resize: (s, dx, dy) => ({ w: clamp(round16(s.width + dx), 192, 960), h: clamp(round16(s.height + dy), 128, 960) })
         },
         { key: "menu", label: "MENU", find: () => all(".ov-menu") },
         {
             key: "stream", label: "STREAM", find: () => all(".ov-video-stream, .ov-video-hint"),
-            resize: (s, dx) => ({ w: clamp(round16(s.width - 8 + dx), 160, 1280) })
+            resize: (s, dx) => ({ w: clamp(round16(s.width - 4 + dx), 128, 1280) })
         },
         {
             key: "cameras", label: "CAMERAS", find: () => all(".ov-video-camera"),
             resize: (s, dx, _dy, base) => {
                 const count = Math.max(1, all(".ov-video-camera").length);
-                const one = (base.w ?? (s.width - 8 * (count - 1)) / count - 8);
-                return { w: clamp(round16(one + dx / count), 96, 480) };
+                const one = (base.w ?? (s.width - 8 * (count - 1)) / count - 4);
+                return { w: clamp(round16(one + dx / count), 64, 480) };
             }
         }
     ];

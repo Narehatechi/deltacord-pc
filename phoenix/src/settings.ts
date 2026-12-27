@@ -33,6 +33,8 @@ export interface Settings {
     look: Partial<Look>;
     /** Where things in the overlay were dragged to (MOVE THINGS). */
     layout: Record<string, unknown>;
+    /** How see-through each part of the overlay is (EDIT > SEE-THROUGH). */
+    opacity: Record<string, number>;
 }
 
 export const DEFAULTS: Settings = {
@@ -53,7 +55,8 @@ export const DEFAULTS: Settings = {
     notifications: true,
     hotkey: "Shift+`",
     look: {},
-    layout: {}
+    layout: {},
+    opacity: {}
 };
 
 export function settingsStore(file: string) {

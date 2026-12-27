@@ -27,11 +27,12 @@ import css from "file://style.css";
 import { fontBase64 } from "../deltacordTheme/font";
 import * as jukebox from "../jukebox/player";
 import { partyEngine } from "./draw";
+import { editPage } from "./editPage";
 import { callChannel, members, nameOf } from "./hud";
-import { getLook } from "./look";
+import { layoutPage } from "./layoutPage";
+import { getLook, Look, PRESETS, resetLook, setLook } from "./look";
 import { overlayPage } from "./overlayPage";
 import { settings } from "./settings";
-import { layoutPage } from "./layoutPage";
 import { streamPage } from "./streamPage";
 import { nextStream, startStreamView, stopStreamView, streamAnswer, streamMenuState, toggleCameras, toggleStream } from "./streamView";
 
@@ -40,7 +41,7 @@ const StatusSetting = getUserSettingLazy<string>("status", "status");
 
 // ---- The overlay page ----
 
-const setupScript = () => `(() => { const E = (${partyEngine.toString()})(); (${overlayPage.toString()})(E, ${JSON.stringify(css)}, ${JSON.stringify(fontBase64)}); (${streamPage.toString()})(); (${layoutPage.toString()})(); })();`;
+const setupScript = () => `(() => { const E = (${partyEngine.toString()})(); (${overlayPage.toString()})(E, ${JSON.stringify(css)}, ${JSON.stringify(fontBase64)}); (${streamPage.toString()})(); (${layoutPage.toString()})(); (${editPage.toString()})(); })();`;
 
 // ---- Turning Discord's own overlay off, and back on ----
 
@@ -200,6 +201,13 @@ function carryOut(action: { type?: string; text?: string; }) {
             case "stream": return toggleStream();
             case "nextStream": return nextStream();
             case "cameras": return toggleCameras();
+            case "look": return changeLook((action as { patch?: unknown; }).patch);
+            case "preset": {
+                const p = PRESETS.find(x => x.name === (action as { name?: string; }).name);
+                if (p) resetLook(p.look);
+                return;
+            }
+            case "pref": return changePref(action as { key?: string; value?: unknown; });
             case "rtc-answer":
             case "rtc-retry": return streamAnswer(action as { type: string; id?: string; sdp?: string; });
             case "layout": {
@@ -236,7 +244,9 @@ async function feed() {
             me: UserStore.getCurrentUser()?.id,
             call: callState(),
             chat: chatState(channelId),
-            layout: overlayLayout()
+            layout: overlayLayout(),
+            prefs: overlayPrefs(),
+            presets: PRESETS.map(p => p.name)
         };
         const json = JSON.stringify(state);
         const changed = json !== last;
@@ -247,6 +257,67 @@ async function feed() {
     } finally {
         busy = false;
     }
+}
+
+// ---- Changes from the editor in the overlay (EDIT) ----
+
+/** Only these, with these kinds of values, whatever the page sends. */
+const LOOK_KEYS: Partial<Record<keyof Look, (v: unknown) => boolean>> = {
+    place: v => ["top-left", "top-right", "bottom-left", "bottom-right", "top", "bottom", "left", "right", "free"].includes(v as string),
+    scale: v => typeof v === "number" && v >= 0.25 && v <= 4,
+    rowStyle: v => v === "inline" || v === "stacked",
+    avatar: v => typeof v === "number" && v >= 0 && v <= 64,
+    showHp: v => typeof v === "boolean",
+    hideSelf: v => typeof v === "boolean",
+    idleFade: v => typeof v === "number" && v >= 0 && v <= 60,
+    panelOpacity: v => typeof v === "number" && v >= 0 && v <= 100
+};
+
+function changeLook(patch: unknown) {
+    if (!patch || typeof patch !== "object") return;
+    const ok: Partial<Look> = {};
+    for (const [k, v] of Object.entries(patch)) if (LOOK_KEYS[k as keyof Look]?.(v)) (ok as any)[k] = v;
+    if (Object.keys(ok).length) setLook(ok);
+}
+
+const OPACITY_KEYS = ["notes", "chat", "menu", "line", "stream", "cameras"];
+
+function changePref({ key, value }: { key?: string; value?: unknown; }) {
+    switch (key) {
+        case "streamView":
+        case "cameraView":
+        case "overlayNotifications":
+        case "lines":
+            if (typeof value === "boolean") settings.store[key] = value;
+            return;
+        case "streamSize":
+            if (value === "small" || value === "medium" || value === "large") settings.store.streamSize = value;
+            return;
+        case "opacity": {
+            if (!value || typeof value !== "object") return;
+            const ok: Record<string, number> = {};
+            for (const [k, v] of Object.entries(value)) if (OPACITY_KEYS.includes(k) && typeof v === "number" && v >= 0.2 && v <= 1) ok[k] = Math.round(v * 100) / 100;
+            settings.store.overlayOpacity = JSON.stringify(ok);
+        }
+    }
+}
+
+function overlayPrefs() {
+    let opacity = {};
+    try {
+        opacity = JSON.parse(settings.store.overlayOpacity || "{}");
+    } catch {
+        // Defaults.
+    }
+    return {
+        videos: true,
+        streamView: settings.store.streamView,
+        cameraView: settings.store.cameraView,
+        streamSize: settings.store.streamSize,
+        overlayNotifications: settings.store.overlayNotifications,
+        lines: settings.store.lines,
+        opacity
+    };
 }
 
 /** Where things in the overlay were dragged to. */

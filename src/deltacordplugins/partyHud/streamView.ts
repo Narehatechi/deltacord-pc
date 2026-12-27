@@ -25,8 +25,8 @@ import { settings } from "./settings";
 const Native = VencordNative.pluginHelpers.PartyHUD as PluginNative<typeof import("./native")>;
 const StreamingStore = findStoreLazy("ApplicationStreamingStore");
 
-const SIZES = { small: 320, medium: 480, large: 640 } as const;
-const CAMERA_SIZES = { small: 160, medium: 192, large: 240 } as const;
+const SIZES = { small: 256, medium: 320, large: 480 } as const;
+const CAMERA_SIZES = { small: 112, medium: 144, large: 192 } as const;
 const MAX_CAMERAS = 6;
 /** How long a video can be missing from Discord's window (while it redraws) before its box goes. */
 const GRACE_MS = 2500;

@@ -34,7 +34,7 @@ ${styles}`;
     };
 
     let state: any = { list: [], call: {}, chat: { messages: [] } };
-    let panel: "menu" | "chat" | "layout" | "" = "";
+    let panel: "menu" | "chat" | "layout" | "edit" | "" = "";
 
     // The party
     const w = window as unknown as Record<string, any>;
@@ -63,6 +63,13 @@ ${styles}`;
     w.dcParty = (next: any) => {
         state = next;
         w.dcSetLayout?.(state.layout);
+        w.dcEditState?.(state);
+        // How see-through each part is (EDIT > SEE-THROUGH).
+        const o = state.prefs?.opacity ?? {};
+        for (const k of ["notes", "chat", "menu", "line", "stream", "cameras"]) {
+            if (typeof o[k] === "number") layer.style.setProperty(`--ov-a-${k}`, String(o[k]));
+            else layer.style.removeProperty(`--ov-a-${k}`);
+        }
         drawParty();
         if (panel === "menu") drawMenu();
         if (panel === "chat") drawChat();
@@ -147,7 +154,7 @@ ${styles}`;
             if (c.streams.count > 1) list.push({ id: "nextStream", label: "SWITCH STREAM" });
             if (c.streams.cameras) list.push({ id: "cameras", label: c.streams.camerasShowing ? "HIDE CAMERAS" : "SHOW CAMERAS" });
         }
-        list.push({ id: "chat", label: "CHAT" }, { id: "layout", label: "MOVE THINGS" }, { id: "disconnect", label: "LEAVE CALL" });
+        list.push({ id: "chat", label: "CHAT" }, { id: "edit", label: "EDIT" }, { id: "layout", label: "MOVE THINGS" }, { id: "disconnect", label: "LEAVE CALL" });
         return list;
     };
     const soul = el("div", "ov-soul");
@@ -193,6 +200,7 @@ ${styles}`;
         }
         if (id === "chat") return openPanel("chat");
         if (id === "layout") return openPanel("layout");
+        if (id === "edit") return openPanel("edit");
         send({ type: id === "yes" ? "disconnect" : id });
         if (id === "yes") return send({ type: "close" });
     }
@@ -249,7 +257,16 @@ ${styles}`;
         layer.append(n);
     }
 
-    function openPanel(which: "menu" | "chat" | "layout") {
+    function openPanel(which: "menu" | "chat" | "layout" | "edit") {
+        if (panel === "edit") w.dcEdit?.(false);
+        if (which === "edit") {
+            if (panel === "layout") w.dcArrange?.(false);
+            closeEl(menu);
+            closeEl(chat);
+            panel = "edit";
+            confirming = false;
+            return w.dcEdit?.(true);
+        }
         if (which === "layout") {
             panel = "layout";
             confirming = false;
@@ -275,6 +292,7 @@ ${styles}`;
     w.dcClosePanels = () => {
         // Leaving the overlay while arranging keeps what was arranged.
         if (panel === "layout") w.dcArrange?.(false);
+        if (panel === "edit") w.dcEdit?.(false);
         closeEl(menu);
         closeEl(chat);
         panel = "";
@@ -350,7 +368,7 @@ ${styles}`;
     };
 
     document.addEventListener("keydown", e => {
-        if (panel === "layout") return;
+        if (panel === "layout" || panel === "edit") return;
         if (e.key === "Escape") {
             e.preventDefault();
             if (confirming) {
