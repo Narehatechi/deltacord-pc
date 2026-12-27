@@ -173,7 +173,7 @@ function carryOut(action: { type?: string; text?: string; }) {
             case "layout": {
                 // Kept small and plain: only numbers, in the places the overlay knows.
                 const json = JSON.stringify((action as { layout?: unknown; }).layout ?? {});
-                if (json.length < 4000 && /^[{}\[\]":,.\-\w ]*$/.test(json)) settings.store.overlayLayout = json;
+                if (json.length < 4000 && /^[{}[\]":,.\-\w ]*$/.test(json)) settings.store.overlayLayout = json;
                 return;
             }
             case "send": {
