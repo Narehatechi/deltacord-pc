@@ -21,6 +21,7 @@ import { isPluginEnabled } from "@api/PluginManager";
 import { getUserSettingLazy } from "@api/UserSettings";
 import { sendMessage } from "@utils/discord";
 import { PluginNative } from "@utils/types";
+import { search, wreq } from "@webpack";
 import { ChannelActions, ChannelStore, Flux, FluxDispatcher, GuildMemberStore, MediaEngineStore, MessageActions, MessageStore, UserGuildSettingsStore, UserStore, VoiceActions } from "@webpack/common";
 import css from "file://style.css";
 
@@ -49,16 +50,54 @@ const setupScript = () => `(() => { const E = (${partyEngine.toString()})(); (${
 const RESTORE_KEY = "PartyHUD_discordOverlay";
 
 /** Discord's overlay settings, if they can be found. Nothing is changed if they can't. */
+/** Discord's OverlayRenderStore: it holds whether the overlay is on ({ oopEnabled, legacyEnabled }). */
 function discordOverlayStore(): any {
     try {
-        return (Flux.Store as any).getAll?.().find((s: any) => /overlay/i.test(s.getName?.() ?? "") && typeof s.isEnabled === "function");
+        const all = (Flux.Store as any).getAll?.() ?? [];
+        return all.find((s: any) => typeof s.getGlobalEnabledStatus === "function")
+            ?? all.find((s: any) => /overlay/i.test(s.getName?.() ?? "") && typeof s.isEnabled === "function");
     } catch {
         return undefined;
     }
 }
 
+/** Whether Discord's overlay is on: the newer one ("oop", drawn inside the game) and the older one. */
+function discordOverlayOn(store: any): { enabled: boolean; legacyEnabled: boolean; } | undefined {
+    try {
+        if (typeof store?.getGlobalEnabledStatus === "function") {
+            const s = store.getGlobalEnabledStatus() ?? {};
+            return { enabled: !!s.oopEnabled, legacyEnabled: !!s.legacyEnabled };
+        }
+        if (typeof store?.isEnabled === "function") return { enabled: !!store.isEnabled(), legacyEnabled: !!store.isLegacyEnabled?.() };
+    } catch {
+        // Unknown.
+    }
+    return undefined;
+}
+
 function setDiscordOverlay(enabled: boolean, legacyEnabled?: boolean) {
-    FluxDispatcher.dispatch({ type: "OVERLAY_SET_ENABLED", enabled, legacyEnabled: legacyEnabled ?? false } as any);
+    // Both spellings: older Discord calls the newer overlay "enabled", newer Discord "oopEnabled".
+    FluxDispatcher.dispatch({ type: "OVERLAY_SET_ENABLED", enabled, oopEnabled: enabled, legacyEnabled: legacyEnabled ?? false } as any);
+}
+
+/** The bits of Discord's own code that switch its overlay on and off, for partyhud-overlay-check.txt. */
+function overlaySource() {
+    const lines: string[] = [];
+    try {
+        for (const id of Object.keys(search("getGlobalEnabledStatus"))) {
+            const code = String(wreq.m[id]);
+            const actions = [...new Set(code.match(/\bOVERLAY_[A-Z_]+/g) ?? [])];
+            lines.push(`Module ${id}: actions ${actions.join(", ")}`);
+            let at = code.indexOf("oopEnabled");
+            for (let n = 0; at >= 0 && n < 6; n++) {
+                lines.push(`  ...${code.slice(Math.max(0, at - 300), at + 300).replace(/\s+/g, " ")}...`);
+                at = code.indexOf("oopEnabled", at + 300);
+            }
+        }
+    } catch (e) {
+        lines.push(`Couldn't read Discord's code: ${e}`);
+    }
+    return lines.join("\n");
 }
 
 /** Everything Discord has about its overlay, for partyhud-overlay-check.txt. */
@@ -92,13 +131,16 @@ async function takeOverDiscordOverlay() {
     void Native?.hideDiscordOverlay(true).catch(() => { });
     const store = discordOverlayStore();
     const before = overlayReport("before");
-    setTimeout(() => void Native?.writeOverlayCheck(`${before}\n\n${overlayReport("5 seconds after switching it off")}`).catch(() => { }), 5000);
+    setTimeout(() => {
+        const still = discordOverlayOn(discordOverlayStore());
+        const result = still && (still.enabled || still.legacyEnabled) ? "STILL ON after switching it off" : "switched off";
+        void Native?.writeOverlayCheck(`Result: ${result}\n\n${before}\n\n${overlayReport("5 seconds after switching it off")}\n\nDiscord's code:\n${overlaySource()}`).catch(() => { });
+    }, 5000);
     if (!store) return;
     try {
-        const enabled = !!store.isEnabled();
-        const legacyEnabled = typeof store.isLegacyEnabled === "function" ? !!store.isLegacyEnabled() : undefined;
-        if (!enabled && !legacyEnabled) return;
-        if (!(await DataStore.get(RESTORE_KEY))) await DataStore.set(RESTORE_KEY, { enabled, legacyEnabled });
+        const on = discordOverlayOn(store);
+        if (!on || (!on.enabled && !on.legacyEnabled)) return;
+        if (!(await DataStore.get(RESTORE_KEY))) await DataStore.set(RESTORE_KEY, on);
         setDiscordOverlay(false, false);
     } catch (e) {
         console.error("[PartyHUD] Couldn't switch Discord's overlay off", e);
