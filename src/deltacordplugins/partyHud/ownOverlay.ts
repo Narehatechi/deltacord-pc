@@ -31,7 +31,7 @@ import { editPage } from "./editPage";
 import { callChannel, members, nameOf } from "./hud";
 import { layoutPage } from "./layoutPage";
 import { getLook, Look, PRESETS, resetLook, setLook } from "./look";
-import { mediaOf } from "./media";
+import { Media, mediaOf } from "./media";
 import { overlayPage } from "./overlayPage";
 import { settings } from "./settings";
 import { streamPage } from "./streamPage";
@@ -338,7 +338,7 @@ export function overlayLayout(): Record<string, any> {
 // ---- Messages popping up ----
 
 /** Shows a message in Deltacord's overlay (used by LetThrough too). */
-export function notifyOwnOverlay(note: { avatar?: string; title: string; where?: string; text: string; tag?: string; call?: boolean; }) {
+export function notifyOwnOverlay(note: { avatar?: string; title: string; where?: string; text: string; tag?: string; call?: boolean; media?: Media[]; }) {
     if (timer) void Native.notifyOverlay(note).catch(() => { });
 }
 
