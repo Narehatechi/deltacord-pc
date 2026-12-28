@@ -44,6 +44,11 @@ export const settings = definePluginSettings({
         description: "Show everyone's cameras in small boxes above the stream corner of Deltacord's overlay.",
         default: true
     },
+    showMine: {
+        type: OptionType.BOOLEAN,
+        description: "Also show your own stream and camera in Deltacord's overlay.",
+        default: false
+    },
     streamSize: {
         type: OptionType.SELECT,
         description: "How big the stream corner is.",

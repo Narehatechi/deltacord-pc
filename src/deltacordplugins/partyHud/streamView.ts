@@ -59,7 +59,8 @@ function streamers(): string[] {
     try {
         const all: any[] = StreamingStore?.getAllApplicationStreams?.() ?? [];
         const guildId = ChannelStore.getChannel(call)?.guild_id;
-        return all.filter(s => s.channelId === call).map(s => s.ownerId).filter(Boolean).map(id => nameOf(id, guildId));
+        const me = UserStore.getCurrentUser()?.id;
+        return all.filter(s => s.channelId === call && s.ownerId && (s.ownerId !== me || settings.store.showMine)).map(s => nameOf(s.ownerId, guildId));
     } catch {
         return [];
     }
@@ -107,13 +108,33 @@ function readLabel(video: HTMLVideoElement): { name: string; live: boolean; } {
     return { name, live };
 }
 
-/** The streams and cameras Discord is showing right now. */
+/** The names your own tiles go by in Discord (your nickname here, display name, username). */
+function myNames() {
+    const me = UserStore.getCurrentUser() as any;
+    if (!me) return [];
+    const call = callChannel();
+    const guildId = call ? ChannelStore.getChannel(call)?.guild_id : undefined;
+    return [guildId ? nameOf(me.id, guildId) : undefined, me.globalName, me.global_name, me.username]
+        .filter(Boolean).map((n: string) => n.toLowerCase().trim());
+}
+
+/** Your own stream or camera preview: its tile has your name, or the video is your own screen being captured. */
+function isMine(video: HTMLVideoElement, name: string, names: string[]) {
+    const label = name.toLowerCase().trim();
+    if (names.some(n => label === n || label.startsWith(n + "'") || label.startsWith(n + ",") || label.startsWith(n + " ") || label.startsWith(n + "("))) return true;
+    const track = video.srcObject instanceof MediaStream ? video.srcObject.getVideoTracks()[0] : undefined;
+    return !!track && /^(screen|window|web-contents-media-stream):/.test(track.label);
+}
+
+/** The streams and cameras Discord is showing right now (yours left out, unless you want them). */
 function found(): Found[] {
     const list: Found[] = [];
     const used = new Map<string, number>();
+    const names = settings.store.showMine ? [] : myNames();
     for (const video of document.querySelectorAll("video")) {
         if (video.videoWidth < 32 || video.readyState < 2) continue;
         const { name, live } = labelFor(video);
+        if (!settings.store.showMine && isMine(video, name, names)) continue;
         const base = `${live ? "stream" : "camera"}:${name || "?"}`;
         // Two with the same name get their own boxes.
         const n = used.get(base) ?? 0;

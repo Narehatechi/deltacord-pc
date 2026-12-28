@@ -333,6 +333,7 @@ function changePref({ key, value }: { key?: string; value?: unknown; }) {
     switch (key) {
         case "streamView":
         case "cameraView":
+        case "showMine":
         case "overlayNotifications":
         case "lines":
             if (typeof value === "boolean") settings.store[key] = value;
@@ -360,6 +361,7 @@ function overlayPrefs() {
         videos: true,
         streamView: settings.store.streamView,
         cameraView: settings.store.cameraView,
+        showMine: settings.store.showMine,
         streamSize: settings.store.streamSize,
         overlayNotifications: settings.store.overlayNotifications,
         lines: settings.store.lines,

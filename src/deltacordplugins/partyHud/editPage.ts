@@ -101,6 +101,7 @@ export function editPage() {
             name: "VIDEOS", rows: (): Row[] => [
                 prefToggle("Stream corner", "streamView"),
                 prefToggle("Cameras", "cameraView"),
+                prefToggle("My own too", "showMine"),
                 { label: "Size", value: () => String(prefs().streamSize ?? "medium").toUpperCase(), change: dir => setPref("streamSize", cycle(["small", "medium", "large"], prefs().streamSize ?? "medium", dir)) }
             ]
         }] : []),
