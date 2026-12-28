@@ -111,7 +111,39 @@ ${styles}`;
     // Messages popping up
     const notes = el("div", "ov-notes");
     layer.append(notes);
-    w.dcNotify = (n: { avatar?: string; title: string; where?: string; text: string; tag?: string; call?: boolean; }) => {
+    /** Pictures, GIFs and stickers, fitted on whole pixels into [maxW] × [maxH]. */
+    function mediaBox(list: any[] | undefined, maxW: number, maxH: number) {
+        if (!list?.length) return undefined;
+        const box = el("div", "ov-media");
+        for (const m of list) {
+            const scale = Math.min(1, maxW / (m.width || maxW), maxH / (m.height || maxH));
+            const width = Math.max(16, Math.round((m.width || maxW) * scale));
+            const height = Math.max(16, Math.round((m.height || maxH) * scale));
+            let n: HTMLImageElement | HTMLVideoElement;
+            if (m.kind === "video") {
+                const v = document.createElement("video");
+                v.muted = true;
+                v.loop = true;
+                v.autoplay = true;
+                v.playsInline = true;
+                v.src = m.url;
+                n = v;
+            } else {
+                const i = document.createElement("img");
+                i.decoding = "async";
+                i.src = m.url;
+                n = i;
+            }
+            n.className = "ov-media-item";
+            n.style.width = `${width}px`;
+            n.style.height = `${height}px`;
+            n.addEventListener("error", () => n.remove());
+            box.append(n);
+        }
+        return box;
+    }
+
+    w.dcNotify = (n: { avatar?: string; title: string; where?: string; text: string; tag?: string; call?: boolean; media?: any[]; }) => {
         if (panel === "chat" && n.call) return;
         const box = el("div", "ov-note");
         const face = el("img", "ov-note-face") as HTMLImageElement;
@@ -119,7 +151,10 @@ ${styles}`;
         const body = el("div", "ov-note-body");
         const head = el("div", "ov-note-head", `* ${n.title}`);
         if (n.where) head.append(el("span", "ov-note-where", ` ${n.where}`));
-        body.append(head, el("div", "ov-note-text", n.text));
+        body.append(head);
+        if (n.text) body.append(el("div", "ov-note-text", n.text));
+        const pics = mediaBox(n.media, 176, 96);
+        if (pics) body.append(pics);
         if (n.tag) body.append(el("div", "ov-note-tag", n.tag));
         box.append(face, body);
         notes.append(box);
@@ -217,7 +252,8 @@ ${styles}`;
     function drawChat() {
         const c = state.chat ?? { messages: [] };
         chatHead.textContent = `* ${c.name || "Chat"}`;
-        const ids = c.messages.map((m: any) => m.id).join(",");
+        // Pictures and GIFs often arrive a moment after the message, so they count too.
+        const ids = c.messages.map((m: any) => `${m.id}:${m.media?.length ?? 0}:${m.text?.length ?? 0}`).join(",");
         if (ids === shownIds) return;
         const before = new Set(shownIds.split(","));
         const first = !shownIds;
@@ -230,7 +266,16 @@ ${styles}`;
             const name = el("span", "ov-msg-name", m.author);
             if (m.color) name.style.color = m.color;
             row.append(face, el("div", "ov-msg-body"));
-            row.lastElementChild!.append(name, el("div", "ov-msg-text", m.text));
+            row.lastElementChild!.append(name);
+            if (m.text) row.lastElementChild!.append(el("div", "ov-msg-text", m.text));
+            const pics = mediaBox(m.media, 208, 112);
+            if (pics) {
+                row.lastElementChild!.append(pics);
+                // Keeps the newest in view once it has loaded and grown.
+                pics.querySelectorAll("img, video").forEach(p => p.addEventListener(p.tagName === "IMG" ? "load" : "loadeddata", () => {
+                    chatList.scrollTop = chatList.scrollHeight;
+                }, { once: true }));
+            }
             return row;
         }));
         chatList.scrollTop = chatList.scrollHeight;

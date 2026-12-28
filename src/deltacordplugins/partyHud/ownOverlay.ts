@@ -31,6 +31,7 @@ import { editPage } from "./editPage";
 import { callChannel, members, nameOf } from "./hud";
 import { layoutPage } from "./layoutPage";
 import { getLook, Look, PRESETS, resetLook, setLook } from "./look";
+import { mediaOf } from "./media";
 import { overlayPage } from "./overlayPage";
 import { settings } from "./settings";
 import { streamPage } from "./streamPage";
@@ -135,10 +136,13 @@ function plain(text: string) {
 }
 
 function describe(m: any) {
-    let text = plain(m.content ?? "");
-    if (!text && m.attachments?.length) text = "(sent a file)";
-    if (!text && (m.embeds?.length)) text = "(sent an embed)";
-    if (!text && (m.stickerItems?.length || m.sticker_items?.length)) text = "(sent a sticker)";
+    const { media, spoilers, onlyLink } = mediaOf(m);
+    // A Tenor or GIPHY link that's shown as its GIF needs no text too.
+    let text = onlyLink ? "" : plain(m.content ?? "");
+    if (spoilers) text = `${text}${text ? " " : ""}(${spoilers === 1 ? "a spoiler" : `${spoilers} spoilers`})`;
+    if (!text && !media.length && m.attachments?.length) text = "(sent a file)";
+    if (!text && !media.length && m.embeds?.length) text = "(sent an embed)";
+    if (!text && !media.length && (m.stickerItems?.length || m.sticker_items?.length)) text = "(sent a sticker)";
     return text.length > 300 ? text.slice(0, 297) + "..." : text;
 }
 
@@ -164,7 +168,8 @@ function chatState(channelId: string | undefined) {
             author: (guildId && GuildMemberStore.getNick(guildId, m.author.id)) || m.author.globalName || m.author.username,
             color: guildId ? GuildMemberStore.getMember(guildId, m.author.id)?.colorString ?? undefined : undefined,
             avatar: avatarOf(m.author.id, guildId),
-            text: describe(m)
+            text: describe(m),
+            media: mediaOf(m).media
         }))
     };
 }
@@ -361,6 +366,7 @@ function onMessage({ message, optimistic }: { message: any; optimistic?: boolean
         title: (guildId && GuildMemberStore.getNick(guildId, message.author.id)) || message.author.global_name || message.author.username,
         where,
         text: describe(message),
+        media: mediaOf(message).media,
         tag: inCall ? "call chat" : undefined,
         call: inCall
     });

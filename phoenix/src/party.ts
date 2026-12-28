@@ -14,10 +14,11 @@
  */
 
 import type { Member } from "../../src/deltacordplugins/partyHud/draw";
+import { Media, mediaOf } from "../../src/deltacordplugins/partyHud/media";
 import type { GatewayConnection, GatewayMessage, Hooks } from "./proxy/proxy";
 import { avatarOf, channelLabel, nameOf, state } from "./state";
 
-export interface Note { avatar?: string; title: string; where?: string; text: string; tag?: string; call?: boolean; }
+export interface Note { avatar?: string; title: string; where?: string; text: string; tag?: string; call?: boolean; media?: Media[]; }
 
 export interface PartyOut {
     /** The party changed (people, mutes). */
@@ -36,7 +37,7 @@ export interface PartySettings {
 
 export function createParty(settings: () => PartySettings, out: PartyOut) {
     const joined = new Map<string, number>();
-    const chat: { id: string; author: string; avatar: string; color?: string; text: string; }[] = [];
+    const chat: { id: string; author: string; avatar: string; color?: string; text: string; media?: Media[]; }[] = [];
     let chatFor = "";
     let lastPeople = new Set<string>();
     let lastChannel: string | null = null;
@@ -101,10 +102,12 @@ export function createParty(settings: () => PartySettings, out: PartyOut) {
     }
 
     function describe(m: any) {
-        let text = plain(m.content ?? "", m.guild_id);
-        if (!text && m.attachments?.length) text = "(sent a file)";
-        if (!text && m.embeds?.length) text = "(sent an embed)";
-        if (!text && m.sticker_items?.length) text = "(sent a sticker)";
+        const { media, spoilers, onlyLink } = mediaOf(m);
+        let text = onlyLink ? "" : plain(m.content ?? "", m.guild_id);
+        if (spoilers) text = `${text}${text ? " " : ""}(${spoilers === 1 ? "a spoiler" : `${spoilers} spoilers`})`;
+        if (!text && !media.length && m.attachments?.length) text = "(sent a file)";
+        if (!text && !media.length && m.embeds?.length) text = "(sent an embed)";
+        if (!text && !media.length && m.sticker_items?.length) text = "(sent a sticker)";
         return text.length > 300 ? text.slice(0, 297) + "..." : text;
     }
 
@@ -114,7 +117,7 @@ export function createParty(settings: () => PartySettings, out: PartyOut) {
         const call = myChannel();
         const fromCall = !!call && m.channel_id === call;
         if (fromCall) {
-            chat.push({ id: m.id, author: nameOf(m.author.id, m.guild_id), avatar: avatarOf(m.author.id, 32), text: describe(m) });
+            chat.push({ id: m.id, author: nameOf(m.author.id, m.guild_id), avatar: avatarOf(m.author.id, 32), text: describe(m), media: mediaOf(m).media });
             if (chat.length > 30) chat.splice(0, chat.length - 30);
             out.changed();
         }
@@ -128,6 +131,7 @@ export function createParty(settings: () => PartySettings, out: PartyOut) {
             title: nameOf(m.author.id, m.guild_id),
             where: dm ? undefined : channelLabel(m.channel_id),
             text: describe(m),
+            media: mediaOf(m).media,
             tag: fromCall ? "call chat" : pinged && !dm ? "pinged you" : undefined,
             call: fromCall
         });
@@ -147,6 +151,16 @@ export function createParty(settings: () => PartySettings, out: PartyOut) {
                 case "MESSAGE_CREATE":
                     onMessage(msg.d);
                     break;
+                case "MESSAGE_UPDATE": {
+                    // GIFs and link pictures arrive a moment later, in an update.
+                    const have = chat.find(c => c.id === msg.d?.id);
+                    if (have && msg.d) {
+                        if (msg.d.embeds) have.media = mediaOf(msg.d).media;
+                        if (typeof msg.d.content === "string") have.text = describe(msg.d);
+                        out.changed();
+                    }
+                    break;
+                }
             }
             return undefined;
         },

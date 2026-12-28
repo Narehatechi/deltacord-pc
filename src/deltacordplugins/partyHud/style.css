@@ -1117,3 +1117,19 @@
     padding-top: 6px;
     border-top: 2px solid #333;
 }
+
+/* Pictures, GIFs and stickers in the overlay's chat and popups */
+
+.ov-media {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.ov-media-item {
+    display: block;
+    object-fit: contain;
+    background: rgb(255 255 255 / 6%);
+    image-rendering: auto;
+}
