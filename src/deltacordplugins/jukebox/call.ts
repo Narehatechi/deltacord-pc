@@ -66,12 +66,19 @@ export async function realMicId(): Promise<string> {
     const saved = await DataStore.get<Restore>(RESTORE_KEY);
     const discordId = saved?.inputDeviceId ?? MediaEngineStore.getInputDeviceId();
     const name = discordInputs().find(d => d.id === discordId)?.name;
-    if (!name || discordId === "default") return "default";
     const inputs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput");
+    // Never the cable itself (your voice would be the music going round in a loop, and the mic silent).
+    const notCable = inputs.filter(d => !CABLE_OUT.test(d.label) && d.deviceId !== "communications");
+    const fallback = () => {
+        const def = inputs.find(d => d.deviceId === "default");
+        if (def && !CABLE_OUT.test(def.label)) return "default";
+        return notCable.find(d => d.deviceId !== "default")?.deviceId ?? "default";
+    };
+    if (!name || discordId === "default" || CABLE_OUT.test(name)) return fallback();
     // Discord and Chromium name devices slightly differently; match on the shared part.
-    const match = inputs.find(d => d.label === name)
-        ?? inputs.find(d => d.label && (d.label.includes(name) || name.includes(d.label.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i, ""))));
-    return match?.deviceId ?? "default";
+    const match = notCable.find(d => d.label === name)
+        ?? notCable.find(d => d.label && (d.label.includes(name) || name.includes(d.label.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i, ""))));
+    return match?.deviceId ?? fallback();
 }
 
 /** The browser's id for the speakers or headset Discord plays through, so you hear yourself there too. */

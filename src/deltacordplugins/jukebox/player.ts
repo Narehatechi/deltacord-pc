@@ -105,7 +105,7 @@ export function joinedCall() {
 
 export function applyMix() {
     const s = settings.store;
-    engine?.setMix({ volume: s.volume, voice: s.voice, effectsVolume: s.effectsVolume, hear: s.hear, hearVolume: s.hearVolume, monitor: monitoring, monitorVolume: s.monitorVolume, duck: s.duck, fade: s.fade });
+    engine?.setMix({ volume: s.volume, voice: s.voice, effectsVolume: s.effectsVolume, hear: s.hear, hearVolume: s.hearVolume, monitor: monitoring, monitorVolume: s.monitorVolume, duck: s.duck, fade: s.fade, micCleanup: s.micCleanup, micEcho: s.micEcho });
     changed();
 }
 

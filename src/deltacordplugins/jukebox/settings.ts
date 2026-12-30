@@ -22,6 +22,8 @@ export const settings = definePluginSettings({
     monitorVolume: { type: OptionType.NUMBER, description: "How loud you hear your own mic (0 to 1.5).", default: 1, hidden: true },
     duck: { type: OptionType.BOOLEAN, description: "Lower the music while you talk.", default: false, hidden: true },
     fade: { type: OptionType.BOOLEAN, description: "Fade songs in, and out when stopped.", default: true, hidden: true },
+    micCleanup: { type: OptionType.BOOLEAN, description: "Clean up my mic (noise suppression) while the Jukebox is on.", default: true, hidden: true },
+    micEcho: { type: OptionType.BOOLEAN, description: "Echo cancellation on my mic (for speakers; leave off with headphones).", default: false, hidden: true },
     repeat: { type: OptionType.STRING, description: "off, all or one.", default: "off", hidden: true },
     shuffle: { type: OptionType.BOOLEAN, description: "Shuffle.", default: false, hidden: true },
     fun: { type: OptionType.STRING, description: "The fun effects, saved.", default: "{}", hidden: true }

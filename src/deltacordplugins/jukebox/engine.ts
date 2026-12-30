@@ -50,6 +50,10 @@ export interface Mix {
     /** Hear your own mic (as the call hears it: backwards, with effects). */
     monitor: boolean;
     monitorVolume: number;
+    /** Your mic's own clean-up: noise suppression (made for voices, light on music). */
+    micCleanup?: boolean;
+    /** Echo cancellation, for speakers. With headphones it only gets in the way: it fights the music. */
+    micEcho?: boolean;
     duck: boolean;
     fade: boolean;
 }
@@ -303,7 +307,8 @@ class Reverser {
     constructor(ctx: AudioContext, mode: BackwardsMode) {
         this.core = new ReverseCore(ctx.sampleRate, mode);
         // A plain script node: it needs no extra file, which Discord's security rules could refuse.
-        this.node = ctx.createScriptProcessor(1024, 1, 1);
+        // Big blocks: this runs on Discord's busy main thread, and small ones would stutter.
+        this.node = ctx.createScriptProcessor(4096, 1, 1);
         this.node.onaudioprocess = e => this.core.process(e.inputBuffer.getChannelData(0), e.outputBuffer.getChannelData(0));
     }
 
@@ -318,7 +323,11 @@ class Reverser {
 
 /** Everything about the Jukebox's sound. One per Discord window, made when first needed. */
 export class Engine {
-    readonly ctx = new AudioContext({ latencyHint: "interactive" });
+    // "playback": bigger audio buffers. A few milliseconds later, but it doesn't crackle or drop out
+    // when Discord or a game is busy, or when the mic's and the cable's clocks drift apart.
+    readonly ctx = new AudioContext({ latencyHint: "playback" });
+    /** Keeps the mix from clipping when the music and your voice are loud together. */
+    private limiter = this.ctx.createDynamicsCompressor();
     private program = this.ctx.createGain();
     private music = this.ctx.createGain();
     private musicFade = this.ctx.createGain();
@@ -343,6 +352,9 @@ export class Engine {
     private micDevice = "default";
     private micOpening: Promise<void> | undefined;
     private onAir = false;
+    private sinkId = "";
+    private watchdog: ReturnType<typeof setInterval> | undefined;
+    private micSettings = "";
 
     // The song playing now.
     private source: AudioBufferSourceNode | undefined;
@@ -367,15 +379,56 @@ export class Engine {
         this.voiceBus.connect(this.monitorGain).connect(this.hearOut);
         this.monitorGain.gain.value = 0;
         this.callMix.gain.value = 0;
-        this.callMix.connect(this.ctx.destination);
+        this.limiter.threshold.value = -2;
+        this.limiter.knee.value = 0;
+        this.limiter.ratio.value = 20;
+        this.limiter.attack.value = 0.002;
+        this.limiter.release.value = 0.12;
+        this.callMix.connect(this.limiter).connect(this.ctx.destination);
+        // Discord, Windows or a device change can suspend the sound; it's started again straight away.
+        this.ctx.addEventListener("statechange", () => {
+            if (this.ctx.state === "suspended" && (this.onAir || this.source)) void this.ctx.resume().catch(() => { });
+        });
+        navigator.mediaDevices.addEventListener("devicechange", () => void this.heal(true));
+        this.watchdog = setInterval(() => void this.heal(false), 2000);
         this.hearEl.srcObject = this.hearOut.stream;
         this.analyser.fftSize = 1024;
         this.apply();
     }
 
     setMix(mix: Mix) {
+        const mic = `${mix.micCleanup !== false}|${!!mix.micEcho}`;
+        const reopen = this.mic && this.micSettings && mic !== this.micSettings;
         this.mix = mix;
         this.apply();
+        // Clean-up or echo cancellation changed: the mic opens again with them.
+        if (reopen) {
+            const device = this.micDevice;
+            this.closeMic();
+            void this.openMic(device).catch(() => { });
+        }
+    }
+
+    /**
+     * Fixes what went wrong by itself: sound suspended, the mic stopped (unplugged, Windows reset it,
+     * another app took it), or the cable re-appeared after a device change.
+     */
+    private async heal(devicesChanged: boolean) {
+        try {
+            if ((this.onAir || this.source) && this.ctx.state !== "running" && this.ctx.state !== "closed") await this.ctx.resume();
+            const track = this.micStream?.getAudioTracks()[0];
+            const micGone = !!this.micStream && (!track || track.readyState === "ended");
+            if ((micGone || devicesChanged) && (this.onAir || this.mix.monitor) && this.micStream) {
+                const device = this.micDevice;
+                this.closeMic();
+                await this.openMic(device).catch(() => this.openMic("default"));
+            }
+            if (devicesChanged && this.onAir && this.sinkId) {
+                await (this.ctx as AudioContext & { setSinkId(id: string): Promise<void>; }).setSinkId(this.sinkId);
+            }
+        } catch {
+            // Tried again in two seconds.
+        }
     }
 
     setFun(fun: Fun) {
@@ -444,14 +497,20 @@ export class Engine {
         if (this.micOpening) return this.micOpening;
         this.micOpening = (async () => {
             this.closeMic();
+            // No automatic gain (it pumps the volume up and down) and, unless asked, no echo cancellation:
+            // it would hear the music you're playing as echo and keep cutting your voice out under it.
+            const cleanup = this.mix.micCleanup !== false;
+            const echo = !!this.mix.micEcho;
             this.micStream = await navigator.mediaDevices.getUserMedia({
                 audio: {
                     deviceId: micDeviceId && micDeviceId !== "default" ? { exact: micDeviceId } : undefined,
-                    echoCancellation: true,
-                    noiseSuppression: true,
-                    autoGainControl: true
+                    echoCancellation: echo,
+                    noiseSuppression: cleanup,
+                    autoGainControl: false,
+                    channelCount: 1
                 }
             });
+            this.micSettings = `${cleanup}|${echo}`;
             this.micDevice = micDeviceId;
             this.mic = this.ctx.createMediaStreamSource(this.micStream);
             this.routeVoice();
@@ -502,6 +561,7 @@ export class Engine {
     async goOnAir(sinkId: string, micDeviceId: string) {
         const ctx = this.ctx as AudioContext & { setSinkId(id: string): Promise<void>; };
         await ctx.setSinkId(sinkId);
+        this.sinkId = sinkId;
         await this.openMic(micDeviceId);
         this.onAir = true;
         this.callMix.gain.setTargetAtTime(1, this.ctx.currentTime, 0.05);
@@ -512,6 +572,7 @@ export class Engine {
     /** [keepMic]: you're still listening to yourself, so the mic stays open. */
     async goOffAir(keepMic = false) {
         this.onAir = false;
+        this.sinkId = "";
         this.callMix.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
         if (!keepMic) this.closeMic();
         try {
@@ -677,6 +738,7 @@ export class Engine {
     }
 
     async close() {
+        clearInterval(this.watchdog);
         this.stopDucking();
         this.stopSource();
         this.stopEffects();

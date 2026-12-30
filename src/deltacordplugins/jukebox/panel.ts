@@ -182,6 +182,8 @@ function myMic() {
     const f = player.fun();
     return h("div", { class: "jb-section" },
         h("div", { class: "jb-heading" }, "MY MIC"),
+        check("Clean up my mic (noise suppression)", st.micCleanup, v => { st.micCleanup = v; player.applyMix(); }),
+        check("Echo cancellation (only for speakers)", st.micEcho, v => { st.micEcho = v; player.applyMix(); }),
         check("Hear my mic", on, v => void player.setMonitor(v)),
         on && slider("How loud I hear myself", st.monitorVolume, 0, 1.5, v => { st.monitorVolume = v; player.applyMix(); }),
         on && h("div", { class: "jb-meter" }, h("div", { class: "jb-meter-fill" })),
