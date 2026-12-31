@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { ApplicationCommandInputType, sendBotMessage } from "@api/Commands";
 import { Devs } from "@utils/constants";
 import definePlugin from "@utils/types";
 
@@ -35,6 +36,17 @@ export default definePlugin({
     authors: [Devs.Narehatechi],
     settings,
     managedStyle: style,
+    commands: [{
+        name: "jukebox-check",
+        description: "Plays a test tone through the Jukebox and listens to what Discord gets, to find out why it's choppy",
+        inputType: ApplicationCommandInputType.BUILT_IN,
+        async execute(_args, ctx) {
+            sendBotMessage(ctx.channel.id, { content: "* Checking the Jukebox. A quiet beep goes into the cable for 10 seconds (people in your call may hear it)." });
+            const text = await player.selfCheck(t => toast(t));
+            const summary = text.split("\n").filter(l => /^(Tone|VB-CABLE|Settings Discord|Stopped)/.test(l)).join("\n");
+            sendBotMessage(ctx.channel.id, { content: `* Done. Saved to jukebox-check.txt in Deltacord's folder.\n\`\`\`\n${summary}\n\`\`\`` });
+        }
+    }],
     toolboxActions: {
         "Open the Jukebox": togglePanel,
         "Hear my mic (on/off)": () => void player.setMonitor(!player.isMonitoring())

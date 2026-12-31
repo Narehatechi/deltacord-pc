@@ -152,6 +152,58 @@ export async function takeOverMic(cable: Cable) {
     setVoiceMode("VOICE_ACTIVITY", { ...MediaEngineStore.getModeOptions(), threshold: -100, autoThreshold: false, vadUseKrisp: false });
 }
 
+/** Discord's voice settings right now, for the self-check. */
+export function discordMicState() {
+    const id = MediaEngineStore.getInputDeviceId();
+    return {
+        input: discordInputs().find(d => d.id === id)?.name ?? id,
+        noiseSuppression: MediaEngineStore.getNoiseSuppression(),
+        krisp: MediaEngineStore.getNoiseCancellation(),
+        echoCancellation: MediaEngineStore.getEchoCancellation(),
+        automaticGain: MediaEngineStore.getAutomaticGainControl(),
+        mode: MediaEngineStore.getMode(),
+        modeOptions: MediaEngineStore.getModeOptions()
+    };
+}
+
+/**
+ * While the Jukebox is on air, Discord sometimes puts its voice clean-up back by itself (often just
+ * after the mic was switched to the cable): Krisp, echo cancellation and automatic gain then chew up
+ * the music and your voice, which sounds like it keeps cutting out. This switches them off again.
+ * Returns what had come back.
+ */
+export function keepMicSettings(cable: Cable) {
+    const fixed: string[] = [];
+    if (MediaEngineStore.getInputDeviceId() !== cable.discordInputId) {
+        setInput(cable.discordInputId);
+        fixed.push("microphone");
+    }
+    if (MediaEngineStore.getNoiseSuppression() || MediaEngineStore.getNoiseCancellation()) {
+        setNoise(false, false);
+        fixed.push("noise suppression / Krisp");
+    }
+    if (MediaEngineStore.getEchoCancellation()) {
+        setEcho(false);
+        fixed.push("echo cancellation");
+    }
+    if (MediaEngineStore.getAutomaticGainControl()) {
+        setGain(false);
+        fixed.push("automatic gain");
+    }
+    const options = MediaEngineStore.getModeOptions() ?? {};
+    if (MediaEngineStore.getMode() !== "VOICE_ACTIVITY" || options.autoThreshold || options.vadUseKrisp || (options.threshold ?? -100) > -100) {
+        setVoiceMode("VOICE_ACTIVITY", { ...options, threshold: -100, autoThreshold: false, vadUseKrisp: false });
+        fixed.push("voice activity");
+    }
+    return fixed;
+}
+
+/** The browser's id for the cable's far end, to listen to what Discord gets (the self-check). */
+export async function cableListenId() {
+    const inputs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput");
+    return inputs.find(d => CABLE_OUT.test(d.label) && d.deviceId !== "default" && d.deviceId !== "communications")?.deviceId;
+}
+
 /** Puts back the mic and noise suppression Discord had before the Jukebox. */
 export async function giveBackMic() {
     const restore = await DataStore.get<Restore>(RESTORE_KEY);

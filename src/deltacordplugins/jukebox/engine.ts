@@ -587,6 +587,41 @@ export class Engine {
         return this.onAir;
     }
 
+    private tone: OscillatorNode | undefined;
+
+    /** A steady test tone straight into the call mix (the self-check listens for gaps in it). */
+    testTone(on: boolean) {
+        this.tone?.stop();
+        this.tone?.disconnect();
+        this.tone = undefined;
+        if (!on) return;
+        const osc = this.ctx.createOscillator();
+        osc.frequency.value = 997;
+        const g = this.ctx.createGain();
+        g.gain.value = 0.3;
+        osc.connect(g).connect(this.callMix);
+        osc.start();
+        this.tone = osc;
+    }
+
+    /** Muting your voice in the call mix for a moment (the self-check's first half). */
+    muteVoice(muted: boolean) {
+        this.voiceBus.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.01);
+    }
+
+    /** For the self-check. */
+    info() {
+        const track = this.micStream?.getAudioTracks()[0];
+        return {
+            sampleRate: this.ctx.sampleRate,
+            baseLatency: this.ctx.baseLatency,
+            outputLatency: (this.ctx as any).outputLatency,
+            state: this.ctx.state,
+            onAir: this.onAir,
+            mic: track ? { label: track.label, state: track.readyState, settings: track.getSettings?.() } : undefined
+        };
+    }
+
     private async resume() {
         if (this.ctx.state !== "running") await this.ctx.resume();
         if (this.hearEl.paused) void this.hearEl.play().catch(() => { });
