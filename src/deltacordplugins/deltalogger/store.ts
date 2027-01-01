@@ -312,6 +312,26 @@ export function removeEntry(key: string) {
     changed();
 }
 
+/** Everything logged about one message (its deletion, edits, reactions), or only some kinds. */
+export function removeMessage(messageId: string, kinds?: EntryKind[]) {
+    const gone = log.filter(e => e.message.id === messageId && (!kinds || kinds.includes(e.kind)));
+    if (!gone.length) return 0;
+    log = log.filter(e => !gone.includes(e));
+    for (const e of gone) if (e.kind !== "edited") forgetImages(imageKeys(e));
+    changed();
+    return gone.length;
+}
+
+/** Every deleted message logged in one channel. */
+export function removeDeletedIn(channelId: string) {
+    const gone = log.filter(e => e.kind === "deleted" && e.message.channelId === channelId);
+    if (!gone.length) return 0;
+    log = log.filter(e => !gone.includes(e));
+    for (const e of gone) forgetImages(imageKeys(e));
+    changed();
+    return gone.length;
+}
+
 export function clearLog() {
     log = [];
     forgetImages("all");

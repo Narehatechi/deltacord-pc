@@ -11,7 +11,20 @@ export const settings = definePluginSettings({
     showDeletedInChat: {
         type: OptionType.BOOLEAN,
         description: "Keep deleted messages in the chat where they were, in a Deltarune text box (\"* This message was erased.\"), for as long as they're in the log. Their pictures open like normal when clicked.",
-        default: true
+        default: true,
+        onChange: () => (window as any).__dcDeltaloggerRefresh?.()
+    },
+    ownInChat: {
+        type: OptionType.BOOLEAN,
+        description: "Show your own deleted and edited messages in the chat too (they're still in the log either way, unless \"Don't log your own messages\" is on).",
+        default: false,
+        onChange: () => (window as any).__dcDeltaloggerRefresh?.()
+    },
+    animations: {
+        type: OptionType.BOOLEAN,
+        description: "Animations: an erased message's box pops in and types out \"* This message was erased.\", notes slide open, removed things shrink away, and the log's cards slide in.",
+        default: true,
+        onChange: () => (window as any).__dcDeltaloggerRefresh?.()
     },
     deletedLook: {
         type: OptionType.SELECT,
@@ -19,17 +32,20 @@ export const settings = definePluginSettings({
         options: [
             { label: "Deltarune text box", value: "box", default: true },
             { label: "Red, like the mobile app", value: "red" }
-        ]
+        ],
+        onChange: () => (window as any).__dcDeltaloggerRefresh?.()
     },
     showReactionsInChat: {
         type: OptionType.BOOLEAN,
         description: "Show reactions people took back under the message (\"* TULIP took back 😂\").",
-        default: true
+        default: true,
+        onChange: () => (window as any).__dcDeltaloggerRefresh?.()
     },
     showEditsInChat: {
         type: OptionType.BOOLEAN,
         description: "Show the earlier text of edited messages under them, for as long as the edits are in the log.",
-        default: true
+        default: true,
+        onChange: () => (window as any).__dcDeltaloggerRefresh?.()
     },
     keepImages: {
         type: OptionType.SELECT,

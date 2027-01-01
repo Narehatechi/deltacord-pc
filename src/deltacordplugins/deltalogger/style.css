@@ -645,3 +645,189 @@
     vertical-align: middle;
     object-fit: contain;
 }
+
+/* A deleted message's text, formatted like Discord's */
+
+.dc-fmt-mention {
+    padding: 0 2px;
+    border-radius: 3px;
+    background: rgb(88 101 242 / 30%);
+    color: #dee0fc;
+}
+
+.dc-fmt-emoji {
+    width: 22px;
+    height: 22px;
+    vertical-align: -6px;
+    object-fit: contain;
+}
+
+.dc-fmt-link {
+    color: var(--text-link, #00a8fc);
+    cursor: pointer;
+}
+
+.dc-fmt-code {
+    padding: 0 3px;
+    border-radius: 3px;
+    background: rgb(255 255 255 / 8%);
+    font-family: Consolas, monospace;
+    font-size: 0.875em;
+}
+
+.dc-fmt-block {
+    margin: 4px 0;
+    padding: 6px 8px;
+    border-radius: 4px;
+    background: rgb(255 255 255 / 6%);
+    font-family: Consolas, monospace;
+    font-size: 0.875em;
+    white-space: pre-wrap;
+}
+
+.dc-fmt-spoiler {
+    border-radius: 3px;
+    background: #202020;
+    color: transparent;
+    cursor: pointer;
+}
+
+.dc-fmt-spoiler * {
+    visibility: hidden;
+}
+
+.dc-fmt-spoiler-open {
+    background: rgb(255 255 255 / 8%);
+    color: inherit;
+    cursor: text;
+}
+
+.dc-fmt-spoiler-open * {
+    visibility: visible;
+}
+
+.dc-fmt-quote {
+    padding-left: 10px;
+    border-left: 4px solid #4e5058;
+}
+
+.dc-fmt-h1 {
+    font-size: 1.5em;
+    font-weight: 700;
+}
+
+.dc-fmt-h2 {
+    font-size: 1.25em;
+    font-weight: 700;
+}
+
+.dc-fmt-h3 {
+    font-size: 1.1em;
+    font-weight: 700;
+}
+
+.dc-fmt-small {
+    color: var(--text-muted, #888);
+    font-size: 0.8em;
+}
+
+.dc-fmt-time {
+    padding: 0 2px;
+    border-radius: 3px;
+    background: rgb(255 255 255 / 6%);
+}
+
+.dc-deleted-ghost {
+    border-color: #ff4040;
+}
+
+.dc-deleted-ghost .dc-erased-line {
+    color: #ff4040;
+}
+
+.dc-deleted {
+    cursor: context-menu;
+}
+
+.dc-deleted .dc-ghost-content {
+    cursor: text;
+    user-select: text;
+}
+
+/* Animations (Deltalogger settings: Animations) */
+
+.dc-dl-anim .dc-deleted.dc-new {
+    animation:
+        dc-dl-pop 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        dc-dl-shake 260ms 320ms steps(2) 2;
+}
+
+.dc-dl-anim .dc-notes.dc-new {
+    animation: dc-dl-open 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    overflow: hidden;
+}
+
+.dc-dl-anim .dc-leaving {
+    overflow: hidden;
+    animation: dc-dl-leave 250ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    pointer-events: none;
+}
+
+.dc-dl-anim .dl-entry.dl-new {
+    animation: dc-dl-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.dc-dl-anim .dl-entry.dl-removing {
+    overflow: hidden;
+    animation: dc-dl-leave 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes dc-dl-pop {
+    from {
+        opacity: 0;
+        scale: 0.96;
+        translate: 0 8px;
+    }
+}
+
+@keyframes dc-dl-shake {
+    0% {
+        translate: -2px 0;
+    }
+
+    100% {
+        translate: 2px 0;
+    }
+}
+
+@keyframes dc-dl-open {
+    from {
+        max-height: 0;
+        opacity: 0;
+    }
+
+    to {
+        max-height: 240px;
+        opacity: 1;
+    }
+}
+
+@keyframes dc-dl-leave {
+    to {
+        height: 0;
+        margin-top: 0;
+        margin-bottom: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        border-width: 0;
+        opacity: 0;
+        scale: 0.98;
+    }
+}
+
+@keyframes dc-dl-rise {
+    from {
+        opacity: 0;
+        translate: 0 10px;
+    }
+}

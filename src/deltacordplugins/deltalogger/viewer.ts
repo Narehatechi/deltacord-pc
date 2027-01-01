@@ -15,6 +15,7 @@ import { saveFile } from "@utils/web";
 import { ChannelStore, MessageStore, NavigationRouter, UserStore } from "@webpack/common";
 
 import { keptImage } from "./media";
+import { settings } from "./settings";
 import { clearLog, Entry, getLog, removeEntry, sentAt, subscribe } from "./store";
 import { ask, button, h, openModal, select, toast } from "./ui";
 
@@ -208,7 +209,7 @@ export function card(item: Item, close: () => void) {
     const [tag, cls] = tagOf(item);
     const isMessage = e.kind === "deleted" || e.kind === "edited" || e.kind === "reaction";
     const canJump = isMessage && !!m.channelId && !!ChannelStore.getChannel(m.channelId);
-    return h("div", { class: `dl-entry dl-${cls}` },
+    return h("div", { class: `dl-entry dl-${cls}`, "data-key": e.key },
         avatarOf(who.id),
         h("div", { class: "dl-main" },
             h("div", { class: "dl-head" },
@@ -225,7 +226,15 @@ export function card(item: Item, close: () => void) {
                     void navigator.clipboard.writeText(item.versions ? item.versions.map(v => v.text).join("\n→ ") : m.content);
                     toast("* Copied.");
                 }),
-                button("Remove", () => item.entries.forEach(x => removeEntry(x.key)), "danger")
+                button("Remove", () => {
+                    const gone = () => item.entries.forEach(x => removeEntry(x.key));
+                    const cardEl = document.querySelector(`.dl-entry[data-key="${CSS.escape(e.key)}"]`);
+                    if (settings.store.animations === false || !(cardEl instanceof HTMLElement)) return gone();
+                    // Shrinks away, then goes.
+                    cardEl.style.height = `${cardEl.offsetHeight}px`;
+                    cardEl.classList.add("dl-removing");
+                    setTimeout(gone, 220);
+                }, "danger")
             )
         )
     );
@@ -275,7 +284,7 @@ export function openLog(focus: Focus = {}) {
     const list = h("div", { class: "dl-list" });
     const count = h("div", { class: "dl-count" });
     const search = h("input", { class: "dc-input dl-search", type: "search", placeholder: "Search text, names, places, files", value: query });
-    search.addEventListener("input", () => { query = search.value; shown = PAGE; draw(); });
+    search.addEventListener("input", () => { query = search.value; shown = PAGE; list.scrollTop = 0; draw(); });
 
     function filtered(log: Entry[], ignoreKind = false) {
         const q = query.toLowerCase();
@@ -298,7 +307,7 @@ export function openLog(focus: Focus = {}) {
             const n = base.filter(e => matchesKind(e, k.id)).length;
             return h("button", {
                 class: `dl-kind${k.id === kind ? " dl-kind-on" : ""}`, type: "button",
-                onclick: () => { kind = k.id; shown = PAGE; draw(); }
+                onclick: () => { kind = k.id; shown = PAGE; list.scrollTop = 0; draw(); }
             }, h("span", null, k.label), h("span", { class: "dl-kind-n" }, String(n)));
         }));
 
@@ -313,12 +322,12 @@ export function openLog(focus: Focus = {}) {
         }
         const sorted = (m: Map<string, string>) => [...m].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label }));
         pickers.replaceChildren(
-            h("label", { class: "dl-pick" }, "Who", select(person, [{ value: "", label: "Everyone" }, ...sorted(people)], v => { person = v; shown = PAGE; draw(); })),
-            h("label", { class: "dl-pick" }, "Server", select(guild, [{ value: "", label: "Everywhere" }, ...sorted(guilds)], v => { guild = v; channel = ""; shown = PAGE; draw(); })),
-            h("label", { class: "dl-pick" }, "Channel", select(channel, [{ value: "", label: "Every channel" }, ...sorted(channels)], v => { channel = v; shown = PAGE; draw(); })),
+            h("label", { class: "dl-pick" }, "Who", select(person, [{ value: "", label: "Everyone" }, ...sorted(people)], v => { person = v; shown = PAGE; list.scrollTop = 0; draw(); })),
+            h("label", { class: "dl-pick" }, "Server", select(guild, [{ value: "", label: "Everywhere" }, ...sorted(guilds)], v => { guild = v; channel = ""; shown = PAGE; list.scrollTop = 0; draw(); })),
+            h("label", { class: "dl-pick" }, "Channel", select(channel, [{ value: "", label: "Every channel" }, ...sorted(channels)], v => { channel = v; shown = PAGE; list.scrollTop = 0; draw(); })),
             h("label", { class: "dl-pick" }, "When", select(when, [
                 { value: "any", label: "Any time" }, { value: "today", label: "Today" }, { value: "week", label: "Last 7 days" }, { value: "month", label: "Last 30 days" }
-            ], v => { when = v as When; shown = PAGE; draw(); })),
+            ], v => { when = v as When; shown = PAGE; list.scrollTop = 0; draw(); })),
             h("label", { class: "dl-pick" }, "Order", select(oldestFirst ? "old" : "new", [
                 { value: "new", label: "Newest first" }, { value: "old", label: "Oldest first" }
             ], v => { oldestFirst = v === "old"; draw(); })),
@@ -332,8 +341,18 @@ export function openLog(focus: Focus = {}) {
         );
     }
 
+    /** Cards already shown: only new ones slide in, and redrawing doesn't jump back to the top. */
+    let seenKeys: Set<string> | undefined;
+    let drawTimer: ReturnType<typeof setTimeout> | undefined;
+    const drawSoon = () => {
+        clearTimeout(drawTimer);
+        drawTimer = setTimeout(draw, 120);
+    };
+
     function draw() {
         const log = getLog();
+        const scroll = list.scrollTop;
+        document.body.classList.toggle("dc-dl-anim", settings.store.animations !== false);
         drawSide(log);
         let items = group(filtered(log));
         if (oldestFirst) items = items.reverse();
@@ -347,11 +366,20 @@ export function openLog(focus: Focus = {}) {
                 day = label;
                 nodes.push(h("div", { class: "dl-day" }, `* ${label}`));
             }
-            nodes.push(card(item, () => closeLog?.()));
+            const c = card(item, () => closeLog?.());
+            const first = !seenKeys;
+            if (first || !seenKeys!.has(item.newest.key)) {
+                c.classList.add("dl-new");
+                // The first time, they come in one after another (the first screenful only).
+                if (first && nodes.length < 24) c.style.animationDelay = `${nodes.length * 18}ms`;
+            }
+            nodes.push(c);
         }
+        seenKeys = new Set(items.slice(0, shown).map(i => i.newest.key));
         if (!items.length) nodes.push(h("div", { class: "dc-empty" }, log.length ? "* Nothing matches." : "* Nothing here yet. Things show up as they happen."));
         if (items.length > shown) nodes.push(h("div", { class: "dc-buttons" }, button(`Show ${Math.min(PAGE, items.length - shown)} more`, () => { shown += PAGE; draw(); })));
         list.replaceChildren(...nodes);
+        list.scrollTop = scroll;
     }
 
     const body = h("div", { class: "dl-window" },
@@ -369,7 +397,7 @@ export function openLog(focus: Focus = {}) {
         h("div", { class: "dl-results" }, count, list)
     );
     draw();
-    const unsubscribe = subscribe(draw);
+    const unsubscribe = subscribe(drawSoon);
     closeLog = openModal("DELTALOGGER", body, { wide: true, onClose: () => { unsubscribe(); closeLog = undefined; } });
     search.focus();
 }

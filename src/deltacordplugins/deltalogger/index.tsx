@@ -13,7 +13,7 @@ import definePlugin, { IconProps } from "@utils/types";
 import { Channel, Guild, Message, User } from "@vencord/discord-types";
 import { FluxDispatcher, IconUtils, Menu, MessageStore, NavigationRouter, SelectedChannelStore, useEffect, UserStore, useState } from "@webpack/common";
 
-import { dropCopy, markCopy, rememberDeleted, startInline, stopInline } from "./inline";
+import { justErased, startInline, stopInline } from "./inline";
 import { KeepImages, keepImages, prefetchImages, stopPrefetching } from "./media";
 import { friendGone, guildGone, loadPeople, memberLeft, recipientLeft, rememberGuild, SeenUser, seeUser, sweep, unloadPeople } from "./people";
 import { settings } from "./settings";
@@ -51,17 +51,13 @@ function onDelete(id: string, channelId: string, bulk: boolean) {
     const stored = MessageStore.getMessage(channelId, id);
     const s = recall(id) ?? (stored ? fromStore(stored) : undefined);
     forget(id);
-    if (!s || !shouldLog(s)) {
-        dropCopy(id);
-        return;
-    }
+    if (!s || !shouldLog(s)) return;
 
     const ghostPing = settings.store.ghostPings && isGhostPing(s);
-    if (!ghostPing && !(bulk ? settings.store.logBulkDeletes : settings.store.logDeletes)) {
-        dropCopy(id);
-        return;
-    }
-    markCopy(id, ghostPing, bulk);
+    if (!ghostPing && !(bulk ? settings.store.logBulkDeletes : settings.store.logDeletes)) return;
+    // Logged once: Discord sometimes sends the same deletion twice.
+    if (getLog().some(e => e.kind === "deleted" && e.message.id === id)) return;
+    justErased(id);
     const entry = addEntry("deleted", s, { ghostPing, bulk });
 
     // Pictures saved ahead of time are kept; any that weren't are tried now, while Discord may still have them.
@@ -89,10 +85,10 @@ function intercept(action: { type: string; [key: string]: any; }) {
     try {
         switch (action.type) {
             case "MESSAGE_DELETE":
-                if (!action.mlDeleted) beforeDelete(action.channelId, [action.id], false);
+                if (!action.mlDeleted) beforeDelete(action.channelId, [action.id]);
                 break;
             case "MESSAGE_DELETE_BULK":
-                beforeDelete(action.channelId, action.ids ?? [], true);
+                beforeDelete(action.channelId, action.ids ?? []);
                 break;
             case "MESSAGE_UPDATE": {
                 const m = action.message as RawMessage | undefined;
@@ -112,24 +108,12 @@ function intercept(action: { type: string; [key: string]: any; }) {
     return false;
 }
 
-function beforeDelete(channelId: string, ids: string[], bulk: boolean) {
+function beforeDelete(channelId: string, ids: string[]) {
     if (!channelId) return;
     for (const id of ids) {
-        let s = recall(id);
-        if (!s) {
-            const stored = MessageStore.getMessage(channelId, id);
-            if (stored) {
-                s = fromStore(stored);
-                remember(s);
-            }
-        }
-        if (settings.store.showDeletedInChat && (!s || shouldLog(s))) {
-            try {
-                rememberDeleted(channelId, id, s, false, bulk);
-            } catch {
-                // Without a copy, it's rebuilt from the log instead.
-            }
-        }
+        if (recall(id)) continue;
+        const stored = MessageStore.getMessage(channelId, id);
+        if (stored) remember(fromStore(stored));
     }
 }
 
