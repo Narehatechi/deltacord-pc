@@ -93,7 +93,9 @@ function place() {
     scheduled = false;
     if (!active) return;
     for (const soundboard of document.querySelectorAll<HTMLElement>(CANDIDATES)) {
-        if (!IS_SOUNDBOARD_BUTTON.test(soundboard.getAttribute("aria-label")?.trim() ?? "")) continue;
+        // Without any symbols or invisible characters Discord puts in front.
+        const label = (soundboard.getAttribute("aria-label") ?? "").normalize("NFKC").replace(/^[^\p{L}]+/u, "");
+        if (!IS_SOUNDBOARD_BUTTON.test(label)) continue;
         if (soundboard.closest(`[${MARK}]`) || !small(soundboard)) continue;
         // Discord wraps each call button in boxes of its own (for tooltips and popouts). Climb to the
         // row the buttons sit in (the first box that also holds another button), and copy the soundboard's
