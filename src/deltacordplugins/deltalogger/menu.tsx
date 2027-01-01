@@ -10,7 +10,8 @@
  * once, and its saved pictures go too.
  */
 
-import { Clipboard, ContextMenuApi, Menu } from "@webpack/common";
+import { copyToClipboard } from "@utils/clipboard";
+import { ContextMenuApi, Menu } from "@webpack/common";
 
 import { refreshInline } from "./inline";
 
@@ -20,8 +21,7 @@ import { toast } from "./ui";
 import { openHistory, openLog } from "./viewer";
 
 const copy = (text: string, what: string) => {
-    Clipboard.copy(text);
-    toast(`* Copied ${what}.`);
+    void copyToClipboard(text).then(() => toast(`* Copied ${what}.`));
 };
 
 export function openErasedMenu(event: MouseEvent, e: Entry) {
