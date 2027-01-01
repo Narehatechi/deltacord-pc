@@ -291,7 +291,7 @@ function draw() {
     const tabs = panel.querySelector(".ds-tabs")!;
     tabs.querySelectorAll("button").forEach(b => b.classList.toggle("ds-on", b.dataset.tab === tab));
     const scroll = body.scrollTop;
-    body.replaceChildren(...(tab === "this" ? thisTab() : tab === "everywhere" ? everywhereTab() : layoutsTab()).filter((n): n is HTMLElement => n instanceof Node));
+    body.replaceChildren(...(tab === "this" ? thisTab() : tab === "everywhere" ? everywhereTab() : layoutsTab()).filter(n => n instanceof Node) as Node[]);
     body.scrollTop = scroll;
     const undo = panel.querySelector<HTMLElement>(".ds-layout-name");
     if (undo) undo.textContent = model.layouts().active;
