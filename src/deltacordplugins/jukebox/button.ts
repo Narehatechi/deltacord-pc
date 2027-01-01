@@ -22,7 +22,9 @@ const CANDIDATES = 'button[aria-label], [role="button"][aria-label]';
  * Only the button that opens the soundboard. Discord also labels other things with "soundboard", like
  * the small badge on each person's picture in a call; those must never be copied.
  */
-const IS_SOUNDBOARD_BUTTON = /^(?:open )?soundboard$/i;
+// Discord sometimes adds to the name ("Soundboard - New sounds!", "Open Soundboard (Ctrl+...)"), so
+// only the start has to match; the badges on people's pictures start differently ("Playing...").
+const IS_SOUNDBOARD_BUTTON = /^(?:open |show |toggle )?soundboard\b/i;
 /** A call button is small. Anything bigger (a person's tile, a panel) is never the right thing to copy. */
 const MAX_SIZE = 96;
 
