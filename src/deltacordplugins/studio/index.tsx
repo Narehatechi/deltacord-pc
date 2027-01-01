@@ -63,6 +63,7 @@ export default definePlugin({
     name: "Studio",
     description: "Deltacord Studio: change Discord however you like. Ctrl+Alt+E, then click anything to move it, resize it, recolor it, change its font, corners and see-through, or hide it; keep several layouts. Ctrl+Alt+Shift+E switches every change off.",
     authors: [Devs.Narehatechi],
+    enabledByDefault: true,
     settings,
     managedStyle: style,
 
